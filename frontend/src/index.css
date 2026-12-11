@@ -1,0 +1,82 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-sidebar: var(--sidebar);
+  --color-accent: var(--accent);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --font-sans: var(--font-body);
+}
+
+:root {
+  color-scheme: light;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --background: #f5f6fa;
+  --sidebar: #17233d;
+  --accent: #3b82f6;
+  --card: #ffffff;
+  --foreground: #172033;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --code-bg: #eff6ff;
+  --accent-bg: rgb(59 130 246 / 10%);
+  --accent-border: rgb(59 130 246 / 50%);
+  --social-bg: rgb(226 232 240 / 50%);
+  --shadow: 0 10px 15px -3px rgb(23 32 51 / 10%), 0 4px 6px -2px rgb(23 32 51 / 5%);
+
+  --text: var(--muted);
+  --text-h: var(--foreground);
+  --bg: var(--card);
+  --heading: var(--font-body);
+  --sans: var(--font-body);
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  color: var(--foreground);
+  background: var(--background);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--background);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--foreground);
+  background: var(--background);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+a {
+  color: var(--accent);
+}

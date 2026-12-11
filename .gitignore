@@ -1,0 +1,45 @@
+# Node and frontend build output
+node_modules/
+frontend/dist/
+
+# Python bytecode, environments, and test/tool caches
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+
+# Environment secrets (keep example files trackable)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Test and coverage output
+coverage/
+.nyc_output/
+*.lcov
+playwright-report/
+test-results/
+
+# IDE temporary files
+.idea/
+*.iml
+*.swp
+*.swo
+*.swn
+*.tmp
+*.temp
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
