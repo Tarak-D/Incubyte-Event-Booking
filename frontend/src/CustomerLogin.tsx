@@ -1,21 +1,44 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { AlertCircle, Info, LockKeyhole, Mail, ShieldCheck, UserRound, Eye, EyeOff } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from './AuthLayout'
+import { getApiErrorMessage } from './api/client'
+import { loginUser } from './api/auth'
+import { useAuth } from './auth/useAuth'
+import { clearSessionExpiredNotice, hasSessionExpiredNotice } from './api/session'
 
 type AccountRole = 'customer' | 'admin'
 type FormErrors = { email?: string; password?: string }
 type AlertState = { kind: 'info' | 'error'; message: string } | null
 
 function CustomerLogin() {
+  const location = useLocation()
+  const navigationState = location.state as {
+    from?: { pathname?: string }
+    sessionExpired?: boolean
+    message?: string
+    email?: string
+  } | null
   const [role, setRole] = useState<AccountRole>('customer')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(navigationState?.email ?? '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<FormErrors>({})
-  const [alert, setAlert] = useState<AlertState>(null)
-
+  const [alert, setAlert] = useState<AlertState>(() => {
+    const expiredNotice = hasSessionExpiredNotice()
+    if (navigationState?.sessionExpired || expiredNotice) {
+      return { kind: 'error', message: 'Your session expired. Please sign in again.' }
+    }
+    return navigationState?.message ? { kind: 'info', message: navigationState.message } : null
+  })
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { signIn } = useAuth()
+  const navigate = useNavigate()
   const isAdmin = role === 'admin'
+
+  useEffect(() => {
+    clearSessionExpiredNotice()
+  }, [])
 
   function changeRole(nextRole: AccountRole) {
     setRole(nextRole)
@@ -23,11 +46,11 @@ function CustomerLogin() {
     setAlert(null)
   }
 
-  function showPrototypeMessage(message: string) {
+  function showInfoMessage(message: string) {
     setAlert({ kind: 'info', message })
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setAlert(null)
 
@@ -38,8 +61,8 @@ function CustomerLogin() {
       nextErrors.email = 'Enter a valid email address.'
     }
 
-    if (!password || password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters.'
+    if (!password) {
+      nextErrors.password = 'Enter your password.'
     }
 
     setErrors(nextErrors)
@@ -48,11 +71,29 @@ function CustomerLogin() {
       return
     }
 
-    showPrototypeMessage(
-      isAdmin
-        ? 'Administrator sign-in is a prototype preview only. No credentials were sent, no role was granted, and no session was created.'
-        : 'Customer sign-in is a prototype preview only. No credentials were sent, no account was accessed, and no session was created.',
-    )
+    setIsSubmitting(true)
+    try {
+      const result = await loginUser(normalizedEmail, password)
+      const requestedRole = isAdmin ? 'ADMIN' : 'CUSTOMER'
+      if (result.role !== requestedRole) {
+        setAlert({
+          kind: 'error',
+          message: `This account has ${result.role} access. Select the matching account type to continue.`,
+        })
+        return
+      }
+
+      signIn({ accessToken: result.access_token, role: result.role })
+      const requestedPath = navigationState?.from?.pathname
+      const destination = result.role === 'ADMIN'
+        ? requestedPath?.startsWith('/admin') ? requestedPath : '/admin'
+        : requestedPath && !requestedPath.startsWith('/admin') ? requestedPath : '/'
+      navigate(destination, { replace: true })
+    } catch (error) {
+      setAlert({ kind: 'error', message: getApiErrorMessage(error, 'Sign in failed. Please try again.') })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -100,8 +141,8 @@ function CustomerLogin() {
           <h1>{isAdmin ? 'City Pulse Sign In' : 'Welcome back'}</h1>
           <p>
             {isAdmin
-              ? 'Administrator access is not available in this frontend preview.'
-              : 'Sign in with your Eventra customer account to manage bookings and explore the Discovery Atlas.'}
+              ? 'Sign in with your provisioned administrator account to manage the Eventra catalogue.'
+              : 'Sign in with your Eventra customer account to manage bookings and explore upcoming events.'}
           </p>
         </div>
 
@@ -140,10 +181,10 @@ function CustomerLogin() {
               <button
                 className="auth-inline-link"
                 type="button"
-                onClick={() => showPrototypeMessage(
+                onClick={() => showInfoMessage(
                   isAdmin
-                    ? 'Administrator password resets are managed internally and are unavailable in this preview.'
-                    : 'Password reset is unavailable in this prototype. No reset email has been sent.',
+                    ? 'Administrator password resets are managed by the system operator.'
+                    : 'Password reset is not available yet. Contact the system operator for assistance.',
                 )}
               >
                 Forgot password?
@@ -177,32 +218,10 @@ function CustomerLogin() {
             {errors.password && <span className="auth-field-error" id="login-password-error">{errors.password}</span>}
           </div>
 
-          <button className="auth-submit" type="submit">
-            {isAdmin ? 'Sign In to City Pulse' : 'Sign In to Eventra'}
+          <button className="auth-submit" type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Signing in…' : isAdmin ? 'Sign In to City Pulse' : 'Sign In to Eventra'}
           </button>
         </form>
-
-        <div className="auth-demo-panel">
-          <div className="auth-demo-heading">
-            <strong>{isAdmin ? 'Administrator Preview · Prototype Only' : 'Customer Demo · Prototype Only'}</strong>
-            <button
-              className="auth-demo-button"
-              type="button"
-              onClick={() => showPrototypeMessage(
-                isAdmin
-                  ? 'Administrator demo preview only. No credentials are provided and no admin access is granted.'
-                  : 'Customer demo preview only. No credentials are provided and no account or session is accessed.',
-              )}
-            >
-              Preview Demo
-            </button>
-          </div>
-          <p>
-            {isAdmin
-              ? 'Administrator access is not connected. Selecting this role does not grant permissions or open an admin dashboard.'
-              : 'Authentication is not connected. This preview does not display demo credentials or create a signed-in session.'}
-          </p>
-        </div>
 
         {isAdmin ? (
           <div className="auth-form-footer">

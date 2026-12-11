@@ -1,46 +1,76 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import EventDetail from './EventDetail'
+import { AuthProvider } from './auth/AuthContext'
+import { saveSession } from './api/session'
+import { createBooking } from './api/bookings'
+import { getEvent } from './api/events'
+import type { ApiEvent } from './api/events'
 
-afterEach(cleanup)
+vi.mock('./api/events', () => ({ getEvent: vi.fn(), listEvents: vi.fn(), searchEvents: vi.fn() }))
+vi.mock('./api/bookings', () => ({ createBooking: vi.fn(), listMyBookings: vi.fn(), cancelBooking: vi.fn() }))
 
-function renderEvent(path: string) {
+const event: ApiEvent = {
+  id: 'event-1',
+  event_code: 'EVT-001',
+  name: 'Nocturne Symphony: Glass & Brass',
+  venue: 'Silk Street, London EC2Y 8DS',
+  category: 'music',
+  event_datetime: '2027-05-21T19:30:00Z',
+  ticket_price: '85.00',
+  available_seats: 18,
+}
+
+afterEach(() => {
+  cleanup()
+  window.sessionStorage.clear()
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(getEvent).mockResolvedValue(event)
+})
+
+function renderEvent(path: string, authenticated = true) {
+  if (authenticated) saveSession({ accessToken: 'customer-token', role: 'CUSTOMER' })
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/events/:eventId" element={<EventDetail />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/events/:eventId" element={<EventDetail />} />
+          <Route path="/sign-in" element={<p>Sign-in destination</p>} />
+        </Routes>
+      </AuthProvider>
     </MemoryRouter>,
   )
 }
 
-describe('Event detail and demo booking', () => {
-  it('renders the Stitch Nocturne details and clearly labels demo booking', () => {
-    renderEvent('/events/1')
+describe('Event detail and booking', () => {
+  it('renders event details and backend-provided live availability', async () => {
+    renderEvent('/events/event-1')
 
-    expect(screen.getByRole('heading', { name: 'Nocturne Symphony: Glass & Brass' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: event.name })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'About the experience' })).toBeInTheDocument()
-    expect(screen.getByText('Silk Street, London EC2Y 8DS')).toBeInTheDocument()
-    expect(screen.getByText('18 SEATS LEFT')).toBeInTheDocument()
-    expect(screen.getByText('FRONTEND DEMO · NO REAL BOOKING IS CREATED OR SAVED.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /View on Atlas/ })).toHaveAttribute('href', '/#atlas')
+    expect(screen.getByText(event.venue)).toBeInTheDocument()
+    expect(screen.getByText('18 SEATS AVAILABLE')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Book Tickets · $85.00' })).toBeEnabled()
   })
 
   it('updates totals and rejects non-whole or unavailable quantities', async () => {
     const user = userEvent.setup()
-    renderEvent('/events/1')
+    renderEvent('/events/event-1')
 
-    const quantity = screen.getByRole('spinbutton', { name: 'Ticket quantity' })
+    const quantity = await screen.findByRole('spinbutton', { name: 'Ticket quantity' })
     await user.click(screen.getByRole('button', { name: 'Increase ticket quantity' }))
 
-    expect(quantity).toHaveValue(3)
-    expect(screen.getByRole('button', { name: 'Book Tickets · $255.00' })).toBeEnabled()
+    expect(quantity).toHaveValue(2)
+    expect(screen.getByRole('button', { name: 'Book Tickets · $170.00' })).toBeEnabled()
 
     await user.clear(quantity)
     await user.type(quantity, '19')
-    expect(screen.getByRole('alert')).toHaveTextContent('Only 18 seats remaining for this event.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Only 18 seats are available for this event.')
     expect(screen.getByRole('button', { name: /^Book Tickets/ })).toBeDisabled()
 
     await user.clear(quantity)
@@ -48,36 +78,66 @@ describe('Event detail and demo booking', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Quantity must be a whole number of at least 1.')
   })
 
-  it('records only a demo confirmation and updates the displayed availability', async () => {
+  it('books through the API and refreshes the available seat count', async () => {
+    vi.mocked(createBooking).mockResolvedValue({
+      id: 'booking-1',
+      user_id: 'customer-1',
+      event_id: event.id,
+      event: { id: event.id, event_code: event.event_code, name: event.name, event_datetime: event.event_datetime },
+      tickets: 2,
+      total_price: '170.00',
+      booked_at: '2026-03-01T10:00:00Z',
+      status: 'confirmed',
+    })
+    vi.mocked(getEvent)
+      .mockResolvedValueOnce(event)
+      .mockResolvedValueOnce({ ...event, available_seats: 16 })
     const user = userEvent.setup()
-    renderEvent('/events/1')
+    renderEvent('/events/event-1')
 
-    const quantity = screen.getByRole('spinbutton', { name: 'Ticket quantity' })
-    await user.clear(quantity)
-    await user.type(quantity, '18')
-    await user.click(screen.getByRole('button', { name: 'Book Tickets · $1530.00' }))
+    await user.click(await screen.findByRole('button', { name: 'Increase ticket quantity' }))
+    await user.click(screen.getByRole('button', { name: 'Book Tickets · $170.00' }))
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Demo booking recorded for 18 tickets to Nocturne Symphony. No real reservation was created.',
-    )
-    expect(quantity).toHaveValue(0)
-    expect(screen.getByText('18 × Standard Admission ($85.00)')).toBeInTheDocument()
-    expect(screen.getByText('SOLD OUT')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sold Out' })).toBeDisabled()
+    expect(createBooking).toHaveBeenCalledWith(event.id, 2)
+    expect(await screen.findByRole('status')).toHaveTextContent('Booking confirmed for 2 tickets. Total: $170.00.')
+    expect(screen.getByText('16 SEATS AVAILABLE')).toBeInTheDocument()
   })
 
-  it('shows only source-backed metadata for other events', () => {
-    renderEvent('/events/2')
+  it('keeps the successful booking confirmation if the availability refresh fails', async () => {
+    vi.mocked(createBooking).mockResolvedValue({
+      id: 'booking-1',
+      user_id: 'customer-1',
+      event_id: event.id,
+      event: { id: event.id, event_code: event.event_code, name: event.name, event_datetime: event.event_datetime },
+      tickets: 1,
+      total_price: '85.00',
+      booked_at: '2026-03-01T10:00:00Z',
+      status: 'confirmed',
+    })
+    vi.mocked(getEvent).mockResolvedValueOnce(event).mockRejectedValueOnce(new Error('Refresh failed'))
+    const user = userEvent.setup()
+    renderEvent('/events/event-1')
 
-    expect(screen.getByRole('heading', { name: 'Analog Light Pavilion' })).toBeInTheDocument()
-    expect(screen.getByText('Tate Modern Turbine')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'About the experience' })).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Book Tickets · $85.00' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Booking confirmed for 1 ticket. Total: $85.00.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Booking confirmed, but availability could not be refreshed.')
   })
 
-  it('does not substitute event data when the route id is unknown', () => {
-    renderEvent('/events/999')
+  it('redirects guests to sign in before booking', async () => {
+    const user = userEvent.setup()
+    renderEvent('/events/event-1', false)
 
-    expect(screen.getByRole('heading', { name: 'Event not found.' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Sign In to Book · $85.00' }))
+    expect(await screen.findByText('Sign-in destination')).toBeInTheDocument()
+    expect(createBooking).not.toHaveBeenCalled()
+  })
+
+  it('does not substitute event data when the event is unavailable', async () => {
+    vi.mocked(getEvent).mockRejectedValue(new Error('This event is no longer available.'))
+    renderEvent('/events/missing')
+
+    expect(await screen.findByRole('heading', { name: 'Event not found.' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Back to Eventra Atlas/ })).toHaveAttribute('href', '/#atlas')
   })
 })

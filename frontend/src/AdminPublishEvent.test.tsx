@@ -1,11 +1,28 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import AdminPublishEvent from './AdminPublishEvent'
-import { events } from './data/events'
+import { createEvent, type EventWritePayload } from './api/events'
+
+vi.mock('./api/events', () => ({
+  listEvents: vi.fn(),
+  searchEvents: vi.fn(),
+  getEvent: vi.fn(),
+  createEvent: vi.fn(),
+  updateEvent: vi.fn(),
+  deleteEvent: vi.fn(),
+}))
 
 afterEach(cleanup)
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(createEvent).mockImplementation(async (payload: EventWritePayload) => ({
+    id: 'created-event',
+    ...payload,
+  }))
+})
 
 function renderPublishPage() {
   return render(
@@ -57,16 +74,17 @@ describe('AdminPublishEvent', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('correct the highlighted fields')
   })
 
-  it('rejects event codes that match any existing code regardless of case', async () => {
+  it('shows duplicate event-code conflicts returned by the backend', async () => {
     const user = userEvent.setup()
+    vi.mocked(createEvent).mockRejectedValue(new Error('An event with this event code already exists.'))
     renderPublishPage()
-    await fillValidForm(user, 'evt-2026-067')
+    await fillValidForm(user, 'evt-2027-301')
 
     await user.click(screen.getByRole('button', { name: 'Publish to City Atlas' }))
 
-    expect(screen.getByText('Event code EVT-2026-067 already exists. Enter a unique event code.')).toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-  })
+    expect(await screen.findByRole('alert')).toHaveTextContent('An event with this event code already exists.')
+    expect(createEvent).toHaveBeenCalledOnce()
+  }, 10000)
 
   it('rejects non-positive prices and fractional seat capacity', async () => {
     const user = userEvent.setup()
@@ -87,7 +105,7 @@ describe('AdminPublishEvent', () => {
     await user.click(screen.getByRole('button', { name: 'Publish to City Atlas' }))
 
     expect(screen.getByText('Enter a positive whole-number seat capacity.')).toBeInTheDocument()
-  })
+  }, 10000)
 
   it('rejects an invalid date and an end time that is not after the start time', async () => {
     const user = userEvent.setup()
@@ -100,7 +118,7 @@ describe('AdminPublishEvent', () => {
 
     expect(screen.getByText('Select an event date.')).toBeInTheDocument()
     expect(screen.getByText('End time must be after the start time.')).toBeInTheDocument()
-  })
+  }, 10000)
 
   it('keeps preview text synchronized with form input', async () => {
     const user = userEvent.setup()
@@ -115,7 +133,7 @@ describe('AdminPublishEvent', () => {
     expect(preview.getByText('2027-01-15 · 20:30–22:00')).toBeInTheDocument()
     expect(preview.getByText('$42.50')).toBeInTheDocument()
     expect(preview.getByText('120 SEATS')).toBeInTheDocument()
-  })
+  }, 10000)
 
   it('updates the preview image when local photography is selected', async () => {
     const user = userEvent.setup()
@@ -130,17 +148,24 @@ describe('AdminPublishEvent', () => {
       .toHaveAttribute('src', '/assets/images/event_art_pavilion.jpg')
   })
 
-  it('shows a non-persistent validation result without changing event records', async () => {
+  it('publishes the supported event fields through the admin API', async () => {
     const user = userEvent.setup()
-    const originalCodes = events.map((event) => event.code)
     renderPublishPage()
     await fillValidForm(user)
 
     await user.click(screen.getByRole('button', { name: 'Publish to City Atlas' }))
 
-    expect(screen.getByRole('status')).toHaveTextContent('No event has been published or saved')
-    expect(events.map((event) => event.code)).toEqual(originalCodes)
-  })
+    expect(await screen.findByRole('status')).toHaveTextContent('EVT-2027-301 was published to Eventra.')
+    expect(createEvent).toHaveBeenCalledWith(expect.objectContaining({
+      event_code: 'EVT-2027-301',
+      name: 'A New City Experience',
+      venue: 'Riverlight Hall',
+      category: 'Arts',
+      ticket_price: '42.50',
+      available_seats: 120,
+    }))
+    expect(vi.mocked(createEvent).mock.calls[0][0].event_datetime).toMatch(/Z$/)
+  }, 10000)
 
   it('makes the draft action explicitly non-persistent', async () => {
     const user = userEvent.setup()

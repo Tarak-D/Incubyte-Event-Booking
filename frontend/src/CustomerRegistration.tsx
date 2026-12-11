@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Info, LockKeyhole, Mail, UserRound, Eye, EyeOff } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { AlertCircle, Info, LockKeyhole, Mail, UserRound, Eye, EyeOff } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from './AuthLayout'
+import { registerCustomer } from './api/auth'
+import { getApiErrorMessage } from './api/client'
 
 type RegistrationErrors = { name?: string; email?: string; password?: string }
 
@@ -11,9 +13,11 @@ function CustomerRegistration() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<RegistrationErrors>({})
-  const [alert, setAlert] = useState<string | null>(null)
+  const [alert, setAlert] = useState<{ kind: 'info' | 'error'; message: string } | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const navigate = useNavigate()
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setAlert(null)
 
@@ -34,8 +38,8 @@ function CustomerRegistration() {
       nextErrors.email = 'Administrator accounts cannot be created via public registration.'
     }
 
-    if (!password || password.length < 8) {
-      nextErrors.password = 'Password must be at least 8 characters.'
+    if (password.length < 12 || password.length > 128) {
+      nextErrors.password = 'Password must be between 12 and 128 characters.'
     }
 
     setErrors(nextErrors)
@@ -44,7 +48,25 @@ function CustomerRegistration() {
       return
     }
 
-    setAlert('Registration preview only. No persistent account was created and no data was sent.')
+    setIsSubmitting(true)
+    try {
+      const registered = await registerCustomer({
+        name: trimmedName,
+        email: normalizedEmail,
+        password,
+      })
+      navigate('/sign-in', {
+        replace: true,
+        state: {
+          message: 'Your customer account was created. Sign in to continue.',
+          email: registered.email,
+        },
+      })
+    } catch (error) {
+      setAlert({ kind: 'error', message: getApiErrorMessage(error, 'Registration failed. Please try again.') })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -69,9 +91,9 @@ function CustomerRegistration() {
         </div>
 
         {alert && (
-          <div className="auth-alert" role="status">
-            <Info size={18} aria-hidden="true" />
-            <span>{alert}</span>
+          <div className={`auth-alert${alert.kind === 'error' ? ' auth-alert-error' : ''}`} role={alert.kind === 'error' ? 'alert' : 'status'}>
+            {alert.kind === 'error' ? <AlertCircle size={18} aria-hidden="true" /> : <Info size={18} aria-hidden="true" />}
+            <span>{alert.message}</span>
           </div>
         )}
 
@@ -127,7 +149,7 @@ function CustomerRegistration() {
                 id="registration-password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
-                placeholder="Minimum 8 characters"
+                placeholder="12–128 characters"
                 value={password}
                 aria-invalid={Boolean(errors.password)}
                 aria-describedby={errors.password ? 'registration-password-error' : 'registration-password-help'}
@@ -145,12 +167,12 @@ function CustomerRegistration() {
                 {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
               </button>
             </span>
-            <span className="auth-field-help" id="registration-password-help">Use at least 8 characters.</span>
+            <span className="auth-field-help" id="registration-password-help">Use 12–128 characters.</span>
             {errors.password && <span className="auth-field-error" id="registration-password-error">{errors.password}</span>}
           </div>
 
-          <button className="auth-submit" type="submit">
-            <span>Create Customer Account</span>
+          <button className="auth-submit" type="submit" disabled={isSubmitting}>
+            <span>{isSubmitting ? 'Creating account…' : 'Create Customer Account'}</span>
           </button>
         </form>
 

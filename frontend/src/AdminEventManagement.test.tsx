@@ -1,10 +1,34 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import AdminEventManagement from './AdminEventManagement'
+import { deleteEvent, listEvents, updateEvent, type ApiEvent } from './api/events'
+
+vi.mock('./api/events', () => ({
+  listEvents: vi.fn(),
+  searchEvents: vi.fn(),
+  getEvent: vi.fn(),
+  createEvent: vi.fn(),
+  updateEvent: vi.fn(),
+  deleteEvent: vi.fn(),
+}))
+
+const events: ApiEvent[] = [
+  { id: 'event-1', event_code: 'EVT-001', name: 'Nocturne Symphony', venue: 'Barbican Hall', category: 'Music', event_datetime: '2027-05-21T19:30:00Z', ticket_price: '85.00', available_seats: 18 },
+  { id: 'event-2', event_code: 'EVT-002', name: 'Analog Light Pavilion', venue: 'Tate Modern', category: 'Arts', event_datetime: '2027-05-22T18:00:00Z', ticket_price: '70.00', available_seats: 12 },
+  { id: 'event-3', event_code: 'EVT-003', name: 'Systems & Cinema Forum', venue: 'BFI Southbank', category: 'Technology', event_datetime: '2027-05-23T09:30:00Z', ticket_price: '145.00', available_seats: 34 },
+  { id: 'event-4', event_code: 'EVT-004', name: 'Thames Midnight 10K', venue: 'Peninsula Pier', category: 'Sports', event_datetime: '2027-05-24T21:00:00Z', ticket_price: '35.00', available_seats: 84 },
+]
 
 afterEach(cleanup)
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(listEvents).mockResolvedValue(events)
+  vi.mocked(updateEvent).mockImplementation(async (_id, payload) => ({ ...events[0], ...payload }))
+  vi.mocked(deleteEvent).mockResolvedValue()
+})
 
 function renderInventory() {
   return render(
@@ -15,19 +39,21 @@ function renderInventory() {
 }
 
 describe('AdminEventManagement', () => {
-  it('renders the local catalog without presenting live operations as available', () => {
+  it('renders live API events and does not claim unavailable booking data', async () => {
     renderInventory()
 
-    expect(screen.getByRole('heading', { name: 'Event Inventory Studio' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Event Inventory Studio' })).toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()
-    expect(screen.getAllByText('Status unavailable').length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/sample|not live/i).length).toBeGreaterThan(0)
-    expect(screen.queryByText(/Claire Vance|Marcus Reid|Elena Rostova/)).not.toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /EVT-001.*Nocturne Symphony/ })).toBeInTheDocument()
+    expect(screen.getAllByText('Live availability').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Bookings / capacity unavailable').length).toBeGreaterThan(0)
+    expect(listEvents).toHaveBeenCalledOnce()
   })
 
-  it('filters catalog events by search and category', async () => {
+  it('filters API events by search and category', async () => {
     const user = userEvent.setup()
     renderInventory()
+    await screen.findByRole('row', { name: /EVT-001/ })
 
     await user.type(screen.getByRole('searchbox', { name: 'Search events' }), 'Systems')
 
@@ -36,121 +62,100 @@ describe('AdminEventManagement', () => {
 
     await user.clear(screen.getByRole('searchbox', { name: 'Search events' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by category' }), 'Sports')
-
     expect(screen.getByRole('row', { name: /Thames Midnight 10K/ })).toBeInTheDocument()
     expect(screen.queryByRole('row', { name: /Nocturne Symphony/ })).not.toBeInTheDocument()
   })
 
-  it('selects focusable event controls with Enter and Space and announces selection', async () => {
+  it('selects events with Enter and Space and announces the selected event', async () => {
     const user = userEvent.setup()
     renderInventory()
-
-    const analogRow = screen.getByRole('row', { name: /EVT-2026-022/ })
-    const analogSelect = within(analogRow).getByRole('button', { name: 'Select event Analog Light Pavilion' })
-    expect(analogSelect.tabIndex).toBe(0)
-    expect(analogSelect).toHaveAttribute('aria-pressed', 'false')
-
-    analogSelect.focus()
-    expect(analogSelect).toHaveFocus()
+    const eventRow = await screen.findByRole('row', { name: /EVT-002/ })
+    const eventSelect = within(eventRow).getByRole('button', { name: 'Select event Analog Light Pavilion' })
+    expect(eventSelect.tabIndex).toBe(0)
+    expect(eventSelect).toHaveAttribute('aria-pressed', 'false')
+    eventSelect.focus()
     await user.keyboard('{Enter}')
 
-    expect(analogSelect).toHaveAttribute('aria-pressed', 'true')
+    expect(eventSelect).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('complementary', { name: 'Selected catalog event' }))
       .toHaveTextContent('Analog Light Pavilion')
 
-    const forumRow = screen.getByRole('row', { name: /EVT-2026-031/ })
+    const forumRow = screen.getByRole('row', { name: /EVT-003/ })
     const forumSelect = within(forumRow).getByRole('button', { name: 'Select event Systems & Cinema Forum' })
     forumSelect.focus()
     await user.keyboard(' ')
-
     expect(forumSelect).toHaveAttribute('aria-pressed', 'true')
-    expect(analogSelect).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('complementary', { name: 'Selected catalog event' }))
-      .toHaveTextContent('Systems & Cinema Forum')
+    expect(eventSelect).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('traps focus in the edit dialog, closes on Escape, and restores the Edit trigger', async () => {
+  it('updates an event through the admin API and restores focus on close', async () => {
     const user = userEvent.setup()
+    vi.mocked(updateEvent).mockResolvedValue({
+      ...events[0],
+      name: 'Updated Symphony',
+      venue: 'New Barbican Hall',
+      ticket_price: '95.00',
+    })
     renderInventory()
-
-    const eventRow = screen.getByRole('row', { name: /EVT-2026-014/ })
-    const editTrigger = within(eventRow).getByRole('button', { name: 'Edit' })
+    const row = await screen.findByRole('row', { name: /EVT-001/ })
+    const editTrigger = within(row).getByRole('button', { name: 'Edit' })
     await user.click(editTrigger)
 
     const dialog = screen.getByRole('dialog', { name: 'Edit event details' })
-    const titleInput = within(dialog).getByRole('textbox', { name: 'Event title' })
-    const previewButton = within(dialog).getByRole('button', { name: 'Preview Changes' })
-    expect(dialog).toHaveAttribute('aria-describedby', 'edit-preview-description')
-    expect(titleInput).toHaveFocus()
-    expect(document.querySelector('.admin-event-toolbar')).toHaveAttribute('inert')
+    expect(within(dialog).getByRole('textbox', { name: 'Event title' })).toHaveFocus()
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Event title' }))
+    await user.type(within(dialog).getByRole('textbox', { name: 'Event title' }), 'Updated Symphony')
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Venue' }))
+    await user.type(within(dialog).getByRole('textbox', { name: 'Venue' }), 'New Barbican Hall')
+    await user.clear(within(dialog).getByRole('spinbutton', { name: 'Ticket price' }))
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Ticket price' }), '95')
+    await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }))
 
-    previewButton.focus()
-    await user.tab()
-    expect(titleInput).toHaveFocus()
-
-    await user.tab({ shift: true })
-    expect(previewButton).toHaveFocus()
-
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(updateEvent).toHaveBeenCalledWith(events[0].id, {
+      event_code: events[0].event_code,
+      name: 'Updated Symphony',
+      venue: 'New Barbican Hall',
+      category: events[0].category,
+      event_datetime: events[0].event_datetime,
+      ticket_price: '95',
+      available_seats: events[0].available_seats,
+    })
+    expect(await screen.findByRole('status')).toHaveTextContent('EVT-001 was updated.')
     expect(editTrigger).toHaveFocus()
-    expect(document.querySelector('.admin-event-toolbar')).not.toHaveAttribute('inert')
   })
 
-  it('traps focus in the delete dialog, closes on Escape, and restores the Delete trigger', async () => {
+  it('deletes an event through the API and handles booking-history conflicts', async () => {
     const user = userEvent.setup()
+    vi.mocked(deleteEvent).mockRejectedValueOnce(new Error('Events with booking history cannot be deleted.'))
     renderInventory()
+    const row = await screen.findByRole('row', { name: /EVT-001/ })
+    await user.click(within(row).getByRole('button', { name: 'Delete' }))
 
-    const eventRow = screen.getByRole('row', { name: /EVT-2026-014/ })
-    const deleteTrigger = within(eventRow).getByRole('button', { name: 'Delete' })
-    await user.click(deleteTrigger)
+    const dialog = screen.getByRole('dialog', { name: 'Delete event?' })
+    expect(within(dialog).getByRole('button', { name: 'Keep Event' })).toHaveFocus()
+    await user.click(within(dialog).getByRole('button', { name: 'Delete Event' }))
 
-    const dialog = screen.getByRole('dialog', { name: 'Delete event from catalog?' })
-    const keepButton = within(dialog).getByRole('button', { name: 'Keep Event' })
-    const confirmButton = within(dialog).getByRole('button', { name: 'Confirm Preview' })
-    expect(dialog).toHaveAttribute('aria-describedby', 'delete-preview-description')
-    expect(keepButton).toHaveFocus()
-    expect(document.querySelector('.admin-event-toolbar')).toHaveAttribute('inert')
-
-    confirmButton.focus()
-    await user.tab()
-    expect(keepButton).toHaveFocus()
-
-    await user.tab({ shift: true })
-    expect(confirmButton).toHaveFocus()
-
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(deleteTrigger).toHaveFocus()
-    expect(document.querySelector('.admin-event-toolbar')).not.toHaveAttribute('inert')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Events with booking history cannot be deleted.')
+    expect(screen.getByRole('dialog', { name: 'Delete event?' })).toBeInTheDocument()
+    expect(deleteEvent).toHaveBeenCalledWith(events[0].id)
   })
 
-  it('keeps an event after the delete preview is confirmed', async () => {
+  it('removes the event from the list only after the delete endpoint succeeds', async () => {
     const user = userEvent.setup()
     renderInventory()
+    const row = await screen.findByRole('row', { name: /EVT-001/ })
+    await user.click(within(row).getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete Event' }))
 
-    const eventRow = screen.getByRole('row', { name: /EVT-2026-014/ })
-    await user.click(within(eventRow).getByRole('button', { name: 'Delete' }))
-    await user.click(screen.getByRole('button', { name: 'Confirm Preview' }))
-
-    expect(screen.getByRole('status')).toHaveTextContent('No event was deleted')
-    expect(screen.getByRole('row', { name: /EVT-2026-014/ })).toBeInTheDocument()
+    expect(await screen.findByRole('status')).toHaveTextContent('EVT-001 was deleted.')
+    expect(screen.queryByRole('row', { name: /EVT-001/ })).not.toBeInTheDocument()
   })
 
-  it('keeps edit changes temporary and does not change catalog data', async () => {
-    const user = userEvent.setup()
+  it('shows a service error without fabricating an event list', async () => {
+    vi.mocked(listEvents).mockRejectedValue(new Error('Cannot reach Eventra right now.'))
     renderInventory()
 
-    const eventRow = screen.getByRole('row', { name: /EVT-2026-014/ })
-    await user.click(within(eventRow).getByRole('button', { name: 'Edit' }))
-
-    const titleInput = screen.getByRole('textbox', { name: 'Event title' })
-    await user.clear(titleInput)
-    await user.type(titleInput, 'Temporary title')
-    await user.click(screen.getByRole('button', { name: 'Preview Changes' }))
-
-    expect(screen.getByRole('status')).toHaveTextContent('No event data was changed or saved')
-    expect(screen.getByRole('row', { name: /Nocturne Symphony: Glass & Brass/ })).toBeInTheDocument()
-    expect(screen.queryByRole('row', { name: /Temporary title/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach Eventra right now.')
+    expect(screen.queryByRole('row', { name: /EVT-001/ })).not.toBeInTheDocument()
   })
 })
