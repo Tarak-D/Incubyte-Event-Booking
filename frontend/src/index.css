@@ -1,19 +1,44 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
 @theme inline {
   --color-background: var(--background);
-  --color-sidebar: var(--sidebar);
-  --color-accent: var(--accent);
-  --color-card: var(--card);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
   --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
   --font-sans: var(--font-body);
+  --font-display: var(--font-display-family);
+  --font-mono: var(--font-label-family);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.5;
@@ -22,27 +47,47 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --background: #f5f6fa;
-  --sidebar: #17233d;
-  --accent: #3b82f6;
-  --card: #ffffff;
-  --foreground: #172033;
-  --muted: #64748b;
-  --border: #e2e8f0;
+  --radius: 0.625rem;
+  --background: #10131d;
+  --foreground: #f2f0eb;
+  --card: #181b26;
+  --card-foreground: #f2f0eb;
+  --popover: #181b26;
+  --popover-foreground: #f2f0eb;
+  --primary: #315bdb;
+  --primary-foreground: #ffffff;
+  --secondary: #192b50;
+  --secondary-foreground: #f2f0eb;
+  --muted: #1e2f55;
+  --muted-foreground: #a9aab8;
+  --accent: #ff713d;
+  --accent-foreground: #10131d;
+  --destructive: #f04438;
+  --border: #2d303b;
+  --input: #2d303b;
+  --ring: #315bdb;
+  --sidebar: #10131d;
+  --sidebar-foreground: #f2f0eb;
+  --sidebar-primary: #315bdb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #192b50;
+  --sidebar-accent-foreground: #f2f0eb;
+  --sidebar-border: #2d303b;
+  --sidebar-ring: #315bdb;
+
   --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-
-  --code-bg: #eff6ff;
-  --accent-bg: rgb(59 130 246 / 10%);
-  --accent-border: rgb(59 130 246 / 50%);
-  --social-bg: rgb(226 232 240 / 50%);
-  --shadow: 0 10px 15px -3px rgb(23 32 51 / 10%), 0 4px 6px -2px rgb(23 32 51 / 5%);
-
-  --text: var(--muted);
-  --text-h: var(--foreground);
-  --bg: var(--card);
-  --heading: var(--font-body);
-  --sans: var(--font-body);
-  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-display-family: "DM Serif Display", Georgia, serif;
+  --font-label-family: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --eventra-obsidian: #10131d;
+  --eventra-surface: #181b26;
+  --eventra-deep-blue: #192b50;
+  --eventra-blue: #315bdb;
+  --eventra-blue-deep: #002780;
+  --eventra-coral: #f04438;
+  --eventra-ember: #ff713d;
+  --eventra-white: #f2f0eb;
+  --eventra-muted: #a9aab8;
+  --eventra-border: #2d303b;
 
   color: var(--foreground);
   background: var(--background);
@@ -55,6 +100,7 @@
 html {
   min-width: 320px;
   min-height: 100%;
+  scroll-behavior: smooth;
   background: var(--background);
 }
 
@@ -78,5 +124,20 @@ select {
 }
 
 a {
-  color: var(--accent);
+  color: inherit;
+}
+
+button,
+select {
+  color: inherit;
+}
+
+::selection {
+  color: #ffffff;
+  background: var(--primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
 }
