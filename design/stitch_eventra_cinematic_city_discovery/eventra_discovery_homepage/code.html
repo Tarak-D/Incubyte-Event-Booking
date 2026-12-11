@@ -1,0 +1,846 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVENTRA — Find your somewhere.</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#10131D',
+        'deep-blue': '#192B50',
+        'electric-blue': '#315BDB',
+        'signal-red': '#F04438',
+        'ember-orange': '#FF713D',
+        'soft-white': '#F2F0EB',
+        'surface': '#10131D',
+        'surface-container-low': '#181B26',
+        'surface-container': '#192B50',
+        'surface-container-high': '#1E2F55',
+        'surface-container-highest': '#2D303B',
+        'on-surface': '#F2F0EB',
+        'on-surface-variant': '#A9AAB8',
+        'primary': '#315BDB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#002780',
+        'on-primary-container': '#DCE1FF',
+        'secondary': '#192B50',
+        'on-secondary': '#F2F0EB',
+        'accent': '#FF713D',
+        'on-accent': '#10131D',
+        'error': '#F04438',
+        'on-error': '#10131D',
+        'outline': '#444652',
+        'outline-variant': '#2D303B',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '96px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"DM Serif Display"', 'sans-serif'],
+        'headline': ['"DM Serif Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['88px', { lineHeight: '92px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.96px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '450ms',
+        'hero-reveal': '900ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-reveal': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'hero-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @keyframes hotspot-pulse {
+      0%, 100% { transform: scale(1); opacity: 0.75; }
+      50% { transform: scale(1.65); opacity: 0; }
+    }
+    .hotspot-ring {
+      animation: hotspot-pulse 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hotspot-ring { animation: none; opacity: 0.35; }
+      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- SECTION A: NAVIGATION (EventraNavigation) -->
+    <header id="top-nav" class="sticky top-0 z-50 w-full bg-surface border-b border-outline-variant transition-colors duration-state-change">
+      <div class="max-w-7xl mx-auto px-gutter-lg lg:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <a href="#hero" class="flex items-center gap-gutter-sm text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="text-on-surface">
+            <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.25"></circle>
+            <path d="M12 2.5V6.5M12 17.5V21.5M2.5 12H6.5M17.5 12H21.5" stroke="currentColor" stroke-width="1.25"></path>
+            <circle cx="12" cy="12" r="2.5" fill="#F04438"></circle>
+          </svg>
+          <span class="font-display text-title-md tracking-wider uppercase">EVENTRA</span>
+        </a>
+
+        <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-gutter-xl">
+          <a href="#atlas" class="font-body text-label-lg text-on-surface border-b border-primary pb-0.5 transition-colors duration-state-change">Discover</a>
+          <a href="../my-bookings/MyBookings.html" class="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">My Bookings</a>
+          <a href="../customer-profile/CustomerProfile.html" class="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Profile</a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-md">
+          <a href="../customer-login/CustomerLogin.html" class="hidden sm:inline-flex font-label text-label-md text-on-surface-variant hover:text-on-surface uppercase transition-colors duration-state-change">Sign In</a>
+          <a href="#atlas" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-soft-white text-obsidian rounded-sm font-body text-label-lg hover:bg-on-primary-container transition-colors duration-state-change">
+            <span>Explore Atlas</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- SECTION B: CINEMATIC AERIAL CITY INTRODUCTION (CinematicCityHero + CityHotspot) -->
+      <section id="hero" class="relative w-full min-h-[680px] lg:min-h-[760px] overflow-hidden border-b border-outline-variant flex flex-col justify-between bg-obsidian">
+        <!-- Full-width aerial city photography -->
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBbDMH7GNsXxy0W7zmdwY_5JnQWLvUIHpZ5w6xcT8h1TuCZWPtsXwjHaR4rZQHTXhzxXnOK5ESPRdk194zaAwKkTRno5pp8NfTGVAXC4EVVqBjO5OFwsyRqK_nH-rjmeUr7qYQmHOzBzmlCoc6NKel0Lwo6OUBAFIEeAdEPRzKFb9wBJwZkTORugMdTAdortmQxl9P9Vbbuy9i5h-MIyyPdw3RkNi7Nb8xI7ZCEBnGUX9J3WkdKoyV8jVE" alt="Aerial night view of illuminated city boulevards and architectural districts" class="absolute inset-0 w-full h-full object-cover opacity-80">
+        <!-- Cinematic dark gradient scrim for crisp legibility -->
+        <div class="absolute inset-0 bg-gradient-to-b from-obsidian/85 via-obsidian/70 to-obsidian pointer-events-none"></div>
+
+        <!-- Subtle SVG connecting lines between geographical hotspots (desktop) -->
+        <svg viewBox="0 0 1280 760" preserveAspectRatio="none" aria-hidden="true" class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none opacity-45">
+          <line x1="250" y1="220" x2="960" y2="195" stroke="#A9AAB8" stroke-width="1" stroke-dasharray="4 4"></line>
+          <line x1="960" y1="195" x2="910" y2="520" stroke="#A9AAB8" stroke-width="1" stroke-dasharray="4 4"></line>
+          <line x1="250" y1="220" x2="290" y2="510" stroke="#A9AAB8" stroke-width="1" stroke-dasharray="4 4"></line>
+          <line x1="290" y1="510" x2="910" y2="520" stroke="#315BDB" stroke-width="1"></line>
+        </svg>
+
+        <!-- Top Hero Context Bar -->
+        <div class="relative z-10 max-w-7xl w-full mx-auto px-gutter-lg lg:px-page-margin pt-gutter-xl flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-2 h-2 rounded-full bg-error inline-block"></span>
+            <span class="font-label text-label-md text-on-surface uppercase">51.5072° N, 0.1276° W · LONDON EDITION</span>
+          </div>
+          <a href="#atlas" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface border border-outline px-gutter-md py-gutter-xs rounded-sm hover:border-on-surface transition-colors duration-state-change">
+            <span>EXPLORE</span>
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">south_east</span>
+          </a>
+        </div>
+
+        <!-- Center Oversized Editorial Typography + Interactive Geographical Hotspots -->
+        <div class="relative z-10 max-w-7xl w-full mx-auto px-gutter-lg lg:px-page-margin py-section-sm">
+          <!-- Floating Hotspot 01: Music District -->
+          <button type="button" data-hotspot="1" class="hidden lg:flex items-center gap-gutter-sm absolute -top-24 left-12 bg-obsidian/90 border border-outline-variant px-gutter-md py-gutter-sm rounded-sm hover:border-primary transition-colors duration-state-change text-left">
+            <span class="relative flex h-3 w-3 items-center justify-center">
+              <span class="hotspot-ring absolute inline-flex h-full w-full rounded-full bg-primary"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+            </span>
+            <span class="flex flex-col">
+              <span class="font-label text-label-sm text-on-surface uppercase">01 · MUSIC DISTRICT</span>
+              <span class="font-body text-body-md text-on-surface-variant">Barbican &amp; East · 12 tonight</span>
+            </span>
+          </button>
+
+          <!-- Floating Hotspot 02: Art Quarter -->
+          <button type="button" data-hotspot="2" class="hidden lg:flex items-center gap-gutter-sm absolute -top-28 right-16 bg-obsidian/90 border border-outline-variant px-gutter-md py-gutter-sm rounded-sm hover:border-accent transition-colors duration-state-change text-left">
+            <span class="relative flex h-3 w-3 items-center justify-center">
+              <span class="hotspot-ring absolute inline-flex h-full w-full rounded-full bg-accent"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
+            </span>
+            <span class="flex flex-col">
+              <span class="font-label text-label-sm text-on-surface uppercase">02 · ART QUARTER</span>
+              <span class="font-body text-body-md text-on-surface-variant">Bankside Turbine · 8 galleries</span>
+            </span>
+          </button>
+
+          <!-- Center Statement -->
+          <div class="max-w-3xl mx-auto text-center flex flex-col items-center gap-gutter-md">
+            <h1 class="font-display text-display-xl-mobile md:text-display-xl text-on-surface tracking-tight uppercase">
+              DISCOVER
+            </h1>
+            <p class="font-label text-label-md text-accent bg-obsidian/90 px-gutter-md py-gutter-xs border border-outline-variant rounded-sm uppercase tracking-widest">
+              YOUR CITY HAS MORE STORIES TO TELL.
+            </p>
+            <p class="font-body text-body-lg text-on-surface max-w-xl text-pretty">
+              Find the places, experiences and events worth showing up for.
+            </p>
+          </div>
+
+          <!-- Floating Hotspot 03: Culture Hub -->
+          <button type="button" data-hotspot="3" class="hidden lg:flex items-center gap-gutter-sm absolute -bottom-24 left-24 bg-obsidian/90 border border-outline-variant px-gutter-md py-gutter-sm rounded-sm hover:border-error transition-colors duration-state-change text-left">
+            <span class="relative flex h-3 w-3 items-center justify-center">
+              <span class="hotspot-ring absolute inline-flex h-full w-full rounded-full bg-error"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-error"></span>
+            </span>
+            <span class="flex flex-col">
+              <span class="font-label text-label-sm text-on-surface uppercase">03 · CULTURE HUB</span>
+              <span class="font-body text-body-md text-on-surface-variant">Southbank Riverfront · 6 stages</span>
+            </span>
+          </button>
+
+          <!-- Floating Hotspot 04: City Arena -->
+          <button type="button" data-hotspot="4" class="hidden lg:flex items-center gap-gutter-sm absolute -bottom-20 right-24 bg-obsidian/90 border border-outline-variant px-gutter-md py-gutter-sm rounded-sm hover:border-primary transition-colors duration-state-change text-left">
+            <span class="relative flex h-3 w-3 items-center justify-center">
+              <span class="hotspot-ring absolute inline-flex h-full w-full rounded-full bg-primary"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+            </span>
+            <span class="flex flex-col">
+              <span class="font-label text-label-sm text-on-surface uppercase">04 · CITY ARENA</span>
+              <span class="font-body text-body-md text-on-surface-variant">Greenwich Peninsula · 4 major</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- Bottom Scroll Prompt -->
+        <div class="relative z-10 max-w-7xl w-full mx-auto px-gutter-lg lg:px-page-margin pb-gutter-xl flex items-center justify-between">
+          <span class="font-label text-label-sm text-on-surface-variant uppercase">CURATED URBAN CARTOGRAPHY</span>
+          <a href="#atlas" class="font-label text-label-md text-on-surface hover:text-accent uppercase transition-colors duration-state-change">
+            SCROLL TO EXPLORE ↓
+          </a>
+        </div>
+      </section>
+
+      <!-- SECTION C: EVENTRA ATLAS (EventAtlas + InteractiveMap + MapMarker + SelectedEventPreview + EventSearch) -->
+      <section id="atlas" class="max-w-7xl mx-auto px-gutter-lg lg:px-page-margin py-section-lg border-b border-outline-variant">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- LEFT COLUMN: Editorial Introduction + Search -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-sm">
+              <span class="font-label text-label-md text-accent uppercase">AN ATLAS FOR THE CURIOUS.</span>
+              <h2 class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
+                Find your <em class="italic text-on-primary-container">somewhere.</em>
+              </h2>
+              <p class="font-body text-body-lg text-on-surface-variant max-w-prose text-pretty">
+                A living guide to the things worth showing up for. Discover what moves your city.
+              </p>
+            </div>
+
+            <!-- Location Indicator -->
+            <div class="flex items-center gap-gutter-sm py-gutter-sm border-y border-outline-variant">
+              <span class="material-symbols-outlined text-[18px] text-error" aria-hidden="true">location_on</span>
+              <span class="font-label text-label-md text-on-surface uppercase">LONDON, UNITED KINGDOM</span>
+              <span class="font-label text-label-sm text-on-surface-variant ml-auto uppercase">6 LIVE MARKERS</span>
+            </div>
+
+            <!-- Search Input & Button (from component-kit input-field & button) -->
+            <form id="atlas-search-form" class="flex flex-col sm:flex-row items-stretch gap-gutter-sm">
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex-1 flex flex-col">
+                <span class="sr-only">Search events, venues, artists</span>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+                  <input id="atlas-search-input" type="search" placeholder="Search events, venues, artists..." class="w-full bg-surface-container-low border border-outline-variant rounded-sm pl-10 pr-gutter-md py-gutter-md font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                </div>
+              </label>
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md bg-primary text-on-primary rounded-sm font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-electric-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <span data-design-text-token="label-lg">Search</span>
+              </button>
+            </form>
+
+            <!-- Quick Coordinate Index -->
+            <div class="flex flex-col gap-gutter-xs pt-gutter-sm">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase">ACTIVE COORDINATES</span>
+              <div id="atlas-coord-list" class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+                <button type="button" data-select-marker="1" class="text-left px-gutter-md py-gutter-sm bg-surface-container border border-primary rounded-sm transition-colors duration-state-change">
+                  <span class="font-label text-label-sm text-on-primary-container block">01 · MUSIC</span>
+                  <span class="font-body text-body-md text-on-surface truncate block">Nocturne Symphony</span>
+                </button>
+                <button type="button" data-select-marker="2" class="text-left px-gutter-md py-gutter-sm bg-surface-container-low border border-outline-variant hover:border-outline rounded-sm transition-colors duration-state-change">
+                  <span class="font-label text-label-sm text-on-surface-variant block">02 · ARTS</span>
+                  <span class="font-body text-body-md text-on-surface truncate block">Analog Light Pavilion</span>
+                </button>
+                <button type="button" data-select-marker="3" class="text-left px-gutter-md py-gutter-sm bg-surface-container-low border border-outline-variant hover:border-outline rounded-sm transition-colors duration-state-change">
+                  <span class="font-label text-label-sm text-on-surface-variant block">03 · TECH</span>
+                  <span class="font-body text-body-md text-on-surface truncate block">Systems &amp; Cinema</span>
+                </button>
+                <button type="button" data-select-marker="4" class="text-left px-gutter-md py-gutter-sm bg-surface-container-low border border-outline-variant hover:border-outline rounded-sm transition-colors duration-state-change">
+                  <span class="font-label text-label-sm text-on-surface-variant block">04 · THEATRE</span>
+                  <span class="font-body text-body-md text-on-surface truncate block">The Glass Meridian</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: Prominent Dark Interactive City Atlas Map -->
+          <div class="lg:col-span-7">
+            <div class="relative w-full min-h-[540px] bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden">
+              <!-- Styled Dark Cartography Layer (Leaflet / OpenStreetMap aesthetic) -->
+              <div id="map-canvas" class="absolute inset-0 transition-transform duration-surface-enter origin-center">
+                <svg viewBox="0 0 800 540" preserveAspectRatio="xMidYMid slice" class="w-full h-full" aria-label="Interactive London Event Atlas Map">
+                  <!-- Base dark cartography -->
+                  <rect width="800" height="540" fill="#10131D"></rect>
+                  <!-- Urban blocks & grid -->
+                  <g stroke="#1E2F55" stroke-width="1" opacity="0.55">
+                    <line x1="0" y1="90" x2="800" y2="90"></line>
+                    <line x1="0" y1="180" x2="800" y2="180"></line>
+                    <line x1="0" y1="270" x2="800" y2="270"></line>
+                    <line x1="0" y1="360" x2="800" y2="360"></line>
+                    <line x1="0" y1="450" x2="800" y2="450"></line>
+                    <line x1="120" y1="0" x2="120" y2="540"></line>
+                    <line x1="240" y1="0" x2="240" y2="540"></line>
+                    <line x1="360" y1="0" x2="360" y2="540"></line>
+                    <line x1="480" y1="0" x2="480" y2="540"></line>
+                    <line x1="600" y1="0" x2="600" y2="540"></line>
+                    <line x1="720" y1="0" x2="720" y2="540"></line>
+                  </g>
+                  <!-- Arterial city roads -->
+                  <g stroke="#2D303B" stroke-width="2" fill="none">
+                    <path d="M40 480 L280 280 L480 240 L760 110"></path>
+                    <path d="M160 40 L260 240 L340 500"></path>
+                    <path d="M520 30 L490 260 L610 510"></path>
+                    <path d="M80 170 L420 150 L740 210"></path>
+                  </g>
+                  <!-- River Thames contour -->
+                  <path d="M-20 340 C120 320, 210 285, 330 315 C450 345, 550 270, 680 300 C740 315, 780 330, 820 325" stroke="#192B50" stroke-width="34" fill="none" stroke-linecap="round"></path>
+                  <path d="M-20 340 C120 320, 210 285, 330 315 C450 345, 550 270, 680 300 C740 315, 780 330, 820 325" stroke="#315BDB" stroke-width="1" fill="none" opacity="0.4"></path>
+
+                  <!-- Connecting lines between event markers -->
+                  <g stroke="#315BDB" stroke-width="1" stroke-dasharray="4 4" opacity="0.6">
+                    <line x1="410" y1="150" x2="470" y2="310"></line>
+                    <line x1="470" y1="310" x2="310" y2="295"></line>
+                    <line x1="310" y1="295" x2="220" y2="195"></line>
+                    <line x1="410" y1="150" x2="590" y2="185"></line>
+                    <line x1="470" y1="310" x2="660" y2="395"></line>
+                  </g>
+
+                  <!-- District Labels -->
+                  <g fill="#A9AAB8" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="1.4" opacity="0.8">
+                    <text x="155" y="135">SOHO &amp; WEST END</text>
+                    <text x="385" y="110">BARBICAN</text>
+                    <text x="560" y="145">SHOREDITCH</text>
+                    <text x="275" y="365">SOUTHBANK</text>
+                    <text x="455" y="360">BANKSIDE</text>
+                    <text x="615" y="445">GREENWICH</text>
+                  </g>
+                </svg>
+
+                <!-- Numbered Circular Event Markers (Interactive) -->
+                <button type="button" data-marker="1" aria-label="Event 01: Nocturne Symphony" style="top: 25%; left: 50%;" class="map-marker absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-soft-white font-label text-label-md flex items-center justify-center transition-transform duration-state-change hover:scale-110 z-20">
+                  01
+                </button>
+                <button type="button" data-marker="2" aria-label="Event 02: Analog Light Pavilion" style="top: 56%; left: 58%;" class="map-marker absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-surface-container text-on-surface border border-error font-label text-label-md flex items-center justify-center transition-transform duration-state-change hover:scale-110 z-10">
+                  02
+                </button>
+                <button type="button" data-marker="3" aria-label="Event 03: Systems &amp; Cinema Forum" style="top: 53%; left: 38%;" class="map-marker absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-surface-container text-on-surface border border-primary font-label text-label-md flex items-center justify-center transition-transform duration-state-change hover:scale-110 z-10">
+                  03
+                </button>
+                <button type="button" data-marker="4" aria-label="Event 04: The Glass Meridian" style="top: 35%; left: 27%;" class="map-marker absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-surface-container text-on-surface border border-error font-label text-label-md flex items-center justify-center transition-transform duration-state-change hover:scale-110 z-10">
+                  04
+                </button>
+                <button type="button" data-marker="5" aria-label="Event 05: Velvet Room Vinyl Session" style="top: 33%; left: 73%;" class="map-marker absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-surface-container text-on-surface border border-primary font-label text-label-md flex items-center justify-center transition-transform duration-state-change hover:scale-110 z-10">
+                  05
+                </button>
+                <button type="button" data-marker="6" aria-label="Event 06: Thames Midnight 10K" style="top: 72%; left: 82%;" class="map-marker absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-surface-container text-on-surface border border-primary font-label text-label-md flex items-center justify-center transition-transform duration-state-change hover:scale-110 z-10">
+                  06
+                </button>
+              </div>
+
+              <!-- Map Top-Left Coordinate Badge -->
+              <div class="absolute top-gutter-md left-gutter-md z-20 bg-obsidian border border-outline-variant px-gutter-md py-gutter-xs rounded-sm">
+                <span class="font-label text-label-sm text-on-surface uppercase">ATLAS VIEW · ZOOM <span id="zoom-readout" class="tabular-nums">100%</span></span>
+              </div>
+
+              <!-- Map Top-Right Zoom Controls -->
+              <div class="absolute top-gutter-md right-gutter-md z-20 flex flex-col gap-gutter-xs">
+                <button id="zoom-in" type="button" aria-label="Zoom in map" class="w-9 h-9 bg-obsidian border border-outline-variant rounded-sm text-on-surface hover:border-primary flex items-center justify-center transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]">add</span>
+                </button>
+                <button id="zoom-out" type="button" aria-label="Zoom out map" class="w-9 h-9 bg-obsidian border border-outline-variant rounded-sm text-on-surface hover:border-primary flex items-center justify-center transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]">remove</span>
+                </button>
+                <button id="zoom-reset" type="button" aria-label="Reset map view" class="w-9 h-9 bg-obsidian border border-outline-variant rounded-sm text-on-surface hover:border-primary flex items-center justify-center transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]">my_location</span>
+                </button>
+              </div>
+
+              <!-- Floating SelectedEventPreview Card -->
+              <article id="selected-event-preview" class="absolute bottom-gutter-lg left-gutter-md right-gutter-md sm:right-auto sm:w-80 z-20 bg-obsidian border border-outline rounded-sm p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span id="preview-code" class="font-label text-label-sm text-accent uppercase">01 · EVT-2026-014</span>
+                  <span id="preview-category" class="font-label text-label-sm text-on-primary-container bg-primary-container px-gutter-xs py-0.5 rounded-sm uppercase">MUSIC</span>
+                </div>
+                <h3 id="preview-title" class="font-headline text-headline-md text-on-surface">Nocturne Symphony</h3>
+                <p id="preview-meta" class="font-body text-body-md text-on-surface-variant">Barbican Concert Hall · Sat 18 Oct, 20:00</p>
+                <div class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-md">
+                  <div class="flex flex-col">
+                    <span id="preview-price" class="font-label text-label-md text-on-surface tabular-nums">$85.00</span>
+                    <span id="preview-seats" class="font-label text-label-sm text-error tabular-nums">18 seats left</span>
+                  </div>
+                  <a href="#featured" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-primary text-on-primary rounded-sm font-body text-label-lg hover:bg-electric-blue transition-colors duration-state-change">
+                    <span>Explore Event</span>
+                  </a>
+                </div>
+              </article>
+
+              <!-- OpenStreetMap / Leaflet Attribution -->
+              <div class="absolute bottom-gutter-xs right-gutter-md z-20 bg-obsidian/90 px-gutter-sm py-0.5 border border-outline-variant rounded-sm">
+                <span class="font-label text-label-sm text-on-surface-variant">© OpenStreetMap contributors · Eventra Atlas</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION D: CATEGORY INDEX (CategoryIndex) -->
+      <section id="categories" class="max-w-7xl mx-auto px-gutter-lg lg:px-page-margin pt-section-lg pb-gutter-xl">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md mb-gutter-lg">
+          <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface uppercase tracking-tight">
+            THE CULTURE INDEX
+          </h2>
+          <span class="font-label text-label-md text-on-surface-variant uppercase">SELECT A DISCIPLINE TO FILTER</span>
+        </div>
+
+        <!-- Horizontal Editorial Category Index (from component-kit tabs-horizontal) -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+          <div role="tablist" aria-label="The Culture Index" class="flex items-stretch border-y border-outline-variant overflow-x-auto">
+            <button role="tab" aria-selected="true" data-cat="ALL" class="cat-tab flex items-center gap-gutter-sm px-gutter-lg py-gutter-md bg-soft-white text-obsidian border-r border-outline-variant whitespace-nowrap transition-colors duration-state-change">
+              <span class="font-label text-label-sm opacity-75" data-design-text-token="label-sm">01</span>
+              <span class="font-body text-label-lg" data-design-text-token="label-lg">All Events</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">south_east</span>
+            </button>
+            <button role="tab" aria-selected="false" data-cat="Music" class="cat-tab flex items-center gap-gutter-sm px-gutter-lg py-gutter-md bg-transparent text-on-surface-variant border-r border-outline-variant whitespace-nowrap hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+              <span class="font-label text-label-sm opacity-75" data-design-text-token="label-sm">02</span>
+              <span class="font-body text-label-lg" data-design-text-token="label-lg">Music</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">north_east</span>
+            </button>
+            <button role="tab" aria-selected="false" data-cat="Arts" class="cat-tab flex items-center gap-gutter-sm px-gutter-lg py-gutter-md bg-transparent text-on-surface-variant border-r border-outline-variant whitespace-nowrap hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+              <span class="font-label text-label-sm opacity-75" data-design-text-token="label-sm">03</span>
+              <span class="font-body text-label-lg" data-design-text-token="label-lg">Arts</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">north_east</span>
+            </button>
+            <button role="tab" aria-selected="false" data-cat="Technology" class="cat-tab flex items-center gap-gutter-sm px-gutter-lg py-gutter-md bg-transparent text-on-surface-variant border-r border-outline-variant whitespace-nowrap hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+              <span class="font-label text-label-sm opacity-75" data-design-text-token="label-sm">04</span>
+              <span class="font-body text-label-lg" data-design-text-token="label-lg">Technology</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">north_east</span>
+            </button>
+            <button role="tab" aria-selected="false" data-cat="Business" class="cat-tab flex items-center gap-gutter-sm px-gutter-lg py-gutter-md bg-transparent text-on-surface-variant border-r border-outline-variant whitespace-nowrap hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+              <span class="font-label text-label-sm opacity-75" data-design-text-token="label-sm">05</span>
+              <span class="font-body text-label-lg" data-design-text-token="label-lg">Business</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">north_east</span>
+            </button>
+            <button role="tab" aria-selected="false" data-cat="Sports" class="cat-tab flex items-center gap-gutter-sm px-gutter-lg py-gutter-md bg-transparent text-on-surface-variant border-r border-outline-variant whitespace-nowrap hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+              <span class="font-label text-label-sm opacity-75" data-design-text-token="label-sm">06</span>
+              <span class="font-body text-label-lg" data-design-text-token="label-lg">Sports</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">north_east</span>
+            </button>
+            <button role="tab" aria-selected="false" data-cat="Theatre" class="cat-tab flex items-center gap-gutter-sm px-gutter-lg py-gutter-md bg-transparent text-on-surface-variant whitespace-nowrap hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+              <span class="font-label text-label-sm opacity-75" data-design-text-token="label-sm">07</span>
+              <span class="font-body text-label-lg" data-design-text-token="label-lg">Theatre</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">north_east</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION E: FEATURED EVENT (FeaturedEvent) -->
+      <section id="featured" class="max-w-7xl mx-auto px-gutter-lg lg:px-page-margin py-section-sm">
+        <div class="grid grid-cols-1 lg:grid-cols-12 border border-outline-variant bg-surface-container-low rounded-sm overflow-hidden">
+          <div class="lg:col-span-7 relative min-h-[340px] lg:min-h-[440px] overflow-hidden">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBc79wYsalVvkKFrSyEakpwqgDIdiFAiiq6tdAdXGiybYY4wjZ9_Ps-CB83ecA0pStmO-RVMQdjCFf1ajI4I7pAk4GM6Em9vO0PLwMFJl6QsPJPCo76RYQrIXZ0fZ4sl-cp0u9WTqFvm1WiFtrWmd-2TucV6oRf2JFF-zD3lXVkiYXRZe8fAo_Ue-7XApzCcY2EufAkHqDoXR7a2OCIMZI_vadpe03STWkZKzTgbNJqDOhJZMfmJaoyMzxB" alt="Nocturne Symphony performing inside a monumental brutalist concert hall" class="w-full h-full object-cover transition-transform duration-hero-reveal hover:scale-105">
+            <div class="absolute top-gutter-md left-gutter-md bg-obsidian border border-outline-variant px-gutter-md py-gutter-xs rounded-sm">
+              <span class="font-label text-label-sm text-accent uppercase">FEATURED DISCOVERY · EVT-2026-014</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 p-gutter-xl flex flex-col justify-between gap-gutter-lg border-t lg:border-t-0 lg:border-l border-outline-variant">
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-on-primary-container uppercase">MUSIC · ORCHESTRAL</span>
+                <span class="font-label text-label-md text-error tabular-nums uppercase">18 SEATS LEFT</span>
+              </div>
+              <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
+                Nocturne Symphony: <em class="italic">Glass &amp; Brass</em>
+              </h2>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                A late-night spatial performance pairing contemporary minimalist strings with architectural brass lighting inside Barbican&#39;s main brutalist hall.
+              </p>
+            </div>
+
+            <div class="flex flex-col gap-gutter-md pt-gutter-md border-t border-outline-variant">
+              <div class="grid grid-cols-2 gap-gutter-md">
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">DATE &amp; TIME</span>
+                  <span class="font-body text-body-md text-on-surface tabular-nums">Sat 18 Oct · 20:00</span>
+                </div>
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">VENUE &amp; LOCATION</span>
+                  <span class="font-body text-body-md text-on-surface">Barbican Hall, London</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-gutter-sm">
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">STARTING PRICE</span>
+                  <span class="font-headline text-headline-md text-on-surface tabular-nums">$85.00</span>
+                </div>
+                <a href="#listings" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-md bg-primary text-on-primary rounded-sm font-body text-label-lg hover:bg-electric-blue transition-colors duration-state-change">
+                  <span>Explore Event</span>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION F: EVENT LISTINGS (EventFilters + EventCard) -->
+      <section id="listings" class="max-w-7xl mx-auto px-gutter-lg lg:px-page-margin py-section-lg">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg mb-gutter-xl pb-gutter-lg border-b border-outline-variant">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface uppercase">
+              GOOD THINGS ARE HAPPENING.
+            </h2>
+            <p class="font-body text-body-lg text-on-surface-variant">
+              Find a reason to get out there. <span id="listings-count" class="font-label text-label-md text-on-surface tabular-nums ml-gutter-sm">(6 EVENTS)</span>
+            </p>
+          </div>
+
+          <!-- Filter & Sort Controls -->
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <select id="filter-location" aria-label="Filter by location" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="ALL">All London Districts</option>
+              <option value="Barbican">Barbican</option>
+              <option value="Bankside">Bankside</option>
+              <option value="Southbank">Southbank</option>
+              <option value="Soho">Soho</option>
+              <option value="Shoreditch">Shoreditch</option>
+              <option value="Greenwich">Greenwich</option>
+            </select>
+            <select id="filter-date" aria-label="Filter by date" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="ALL">Any Date</option>
+              <option value="THIS_WEEK">This Week</option>
+              <option value="THIS_MONTH">This Month</option>
+            </select>
+            <select id="filter-price" aria-label="Filter by price" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="ALL">Any Price</option>
+              <option value="UNDER_50">Under $50</option>
+              <option value="50_TO_100">$50 – $100</option>
+              <option value="OVER_100">$100+</option>
+            </select>
+            <select id="sort-events" aria-label="Sort events" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="date">Sort: Soonest</option>
+              <option value="price-asc">Sort: Price Low–High</option>
+              <option value="seats-asc">Sort: Fewest Seats</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Mixed Editorial Event Grid -->
+        <div id="events-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+
+          <!-- Card 1 (Featured wide span on md/lg) -->
+          <article data-category="Arts" data-location="Bankside" data-price="70" data-seats="12" data-order="2" class="event-card md:col-span-2 group bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden grid grid-cols-1 md:grid-cols-2 hover:border-primary transition-colors duration-state-change">
+            <div class="relative min-h-[240px] overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCd6CpnCId-iv_2Yel0ZUeNKTEnZq1VRc8cqBuBX3sH6-wRQOrscyH9KcqsSL76qzmoCQMsvHC8QzOG2nR2kacRx5yOcFiL5tiFkpeHmsZA7USonI8Bf9eg3yMzQ_9AkibX1vjNztTi4DH2rDRtO3jodmmqiKwFpZrTuNituPTXPQGdKIaz10E6-lj4z0iGe--wzLuszNZzAgLbR12GnPWccNXZsA2FxC739bOJeYI1mHLsGnaSEKW_jPHhWg" alt="Analog Light Pavilion installation" class="w-full h-full object-cover transition-transform duration-hero-reveal group-hover:scale-105">
+              <span class="absolute top-gutter-md left-gutter-md font-label text-label-sm text-on-surface bg-obsidian border border-outline-variant px-gutter-sm py-0.5 uppercase">ARTS</span>
+            </div>
+            <div class="p-gutter-lg flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">EVT-2026-022</span>
+                  <span class="font-label text-label-sm text-error tabular-nums uppercase">12 SEATS LEFT</span>
+                </div>
+                <span class="font-label text-label-md text-accent uppercase tabular-nums">SUN 19 OCT · 18:30</span>
+                <h3 class="font-headline text-headline-md text-on-surface group-hover:text-on-primary-container transition-colors duration-state-change">Analog Light Pavilion</h3>
+                <p class="font-body text-body-md text-on-surface-variant">Tate Modern Turbine · Bankside, London</p>
+              </div>
+              <div class="pt-gutter-md border-t border-outline-variant flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface tabular-nums">$70.00</span>
+                <a href="../event-detail/EventDetail.html" class="font-label text-label-md text-on-surface hover:text-accent uppercase">View Event →</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2 -->
+          <article data-category="Technology" data-location="Southbank" data-price="145" data-seats="34" data-order="3" class="event-card group bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative h-52 overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCmx8VxMTvgdLqoWdfzvAB3FhDtfSApqhLjOkJ4QyUsWURWZ-DxyJRzbIvsrA_r_BsLQ48OHwgPo9BfoS8mVePj-jGermN0xMtSdmWcNPtUbsD-lMB3hzBurRTViGbccRNefwIHXYISMXr58imMPcuj4GChMOgyl2op_zE6Ld2oEIHheV3iBykFuAVYRJhVC_DoUpAR3x3Z1a8HWvslJ3Lwpht2P0HVNrOUOKLJnWuKMa7f0KMLypmuEmFY" alt="Systems and Cinema Design Forum stage" class="w-full h-full object-cover transition-transform duration-hero-reveal group-hover:scale-105">
+              <span class="absolute top-gutter-md left-gutter-md font-label text-label-sm text-on-surface bg-obsidian border border-outline-variant px-gutter-sm py-0.5 uppercase">TECHNOLOGY</span>
+            </div>
+            <div class="p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">EVT-2026-031</span>
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums uppercase">34 SEATS LEFT</span>
+                </div>
+                <span class="font-label text-label-md text-accent uppercase tabular-nums">WED 22 OCT · 09:30</span>
+                <h3 class="font-headline text-headline-md text-on-surface group-hover:text-on-primary-container transition-colors duration-state-change">Systems &amp; Cinema Forum</h3>
+                <p class="font-body text-body-md text-on-surface-variant">BFI Southbank · Southbank, London</p>
+              </div>
+              <div class="pt-gutter-md border-t border-outline-variant flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface tabular-nums">$145.00</span>
+                <a href="../event-detail/EventDetail.html" class="font-label text-label-md text-on-surface hover:text-accent uppercase">View Event →</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3 -->
+          <article data-category="Theatre" data-location="Soho" data-price="65" data-seats="9" data-order="4" class="event-card group bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative h-52 overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDbL-3tdfBYkZ2v4TjG7hA1hm4XVnBuWvptzRG00VR9nzQ2jYyQASreSH4ltK8hdYatGtqfQ3KEA1R_ho0qDo6FjSQ5N4KLf0QzSv-JmwZkmJW_zCPXXi2YyIKCsn6dg9GYcoEP_U9JAdAYesjtH9w7vYaxfbXAfrUYwU44En4DqTYlpL8ooBKsiws6xyIRKdUc2aQLNf1ANeHV_beUCsObWiPWmvke7DqZJd6u34x1QsiLq9nXtL5_9XyImd0" alt="The Glass Meridian theatre performance" class="w-full h-full object-cover transition-transform duration-hero-reveal group-hover:scale-105">
+              <span class="absolute top-gutter-md left-gutter-md font-label text-label-sm text-on-surface bg-obsidian border border-outline-variant px-gutter-sm py-0.5 uppercase">THEATRE</span>
+            </div>
+            <div class="p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">EVT-2026-044</span>
+                  <span class="font-label text-label-sm text-error tabular-nums uppercase">9 SEATS LEFT</span>
+                </div>
+                <span class="font-label text-label-md text-accent uppercase tabular-nums">FRI 24 OCT · 19:30</span>
+                <h3 class="font-headline text-headline-md text-on-surface group-hover:text-on-primary-container transition-colors duration-state-change">The Glass Meridian</h3>
+                <p class="font-body text-body-md text-on-surface-variant">Soho Theatre · Soho, London</p>
+              </div>
+              <div class="pt-gutter-md border-t border-outline-variant flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface tabular-nums">$65.00</span>
+                <a href="../event-detail/EventDetail.html" class="font-label text-label-md text-on-surface hover:text-accent uppercase">View Event →</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 4 -->
+          <article data-category="Music" data-location="Shoreditch" data-price="42" data-seats="21" data-order="5" class="event-card group bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative h-52 overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCsXna6-VlFDlPmwjp6bqaXgckj_6UJj_QfpE0nhuRLVyG1RND2QBwnLul6ULXdqjIGhbOVnXjJbkQizI6PQoU77XTiBoRwnwYXscRuUskZA3zNjwhR8pUWEMAUBonXXUDQLJhix1Xmhzolt43goYmsCed93cdqrtKFhnWCfcy4IDjhwzLKBhrfJblvBYgyahH1XRCJTup697WrslaDjKal5PNXCuLDs0FkWC0JgzAfGmQVcjeU5VZ4bqoA1ox3hg" alt="Velvet Room Vinyl Session" class="w-full h-full object-cover transition-transform duration-hero-reveal group-hover:scale-105">
+              <span class="absolute top-gutter-md left-gutter-md font-label text-label-sm text-on-surface bg-obsidian border border-outline-variant px-gutter-sm py-0.5 uppercase">MUSIC</span>
+            </div>
+            <div class="p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">EVT-2026-058</span>
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums uppercase">21 SEATS LEFT</span>
+                </div>
+                <span class="font-label text-label-md text-accent uppercase tabular-nums">SAT 25 OCT · 22:00</span>
+                <h3 class="font-headline text-headline-md text-on-surface group-hover:text-on-primary-container transition-colors duration-state-change">Velvet Room Vinyl Session</h3>
+                <p class="font-body text-body-md text-on-surface-variant">Nightjar Loft · Shoreditch, London</p>
+              </div>
+              <div class="pt-gutter-md border-t border-outline-variant flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface tabular-nums">$42.00</span>
+                <a href="../event-detail/EventDetail.html" class="font-label text-label-md text-on-surface hover:text-accent uppercase">View Event →</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 5 -->
+          <article data-category="Sports" data-location="Greenwich" data-price="35" data-seats="84" data-order="6" class="event-card group bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative h-52 overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrA5vL36q6ANgZKsJrRn2B1J9ZtrcdCupRv3ZMzVMeCLDMr-DNWBT-JGqT1-UjALtlbdG59bFw2Hml1ydlHQz--uiq2FN6_XiRQzrkdWcFs9OFK36M10971JYfOyqjgHLA6odRJYZ_zVZLhzVeORsEOjOoe3ip1x04Zfe6PmJNh2bYC7TanFdbPqRRYvPcNZ-eo_EZsiLhAS_a8ZlURhqnaAKguBQeQ2O1fGUUcbZgM-eiQdK2JsXyOpKd51lH0d" alt="Thames Midnight 10K" class="w-full h-full object-cover transition-transform duration-hero-reveal group-hover:scale-105">
+              <span class="absolute top-gutter-md left-gutter-md font-label text-label-sm text-on-surface bg-obsidian border border-outline-variant px-gutter-sm py-0.5 uppercase">SPORTS</span>
+            </div>
+            <div class="p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">EVT-2026-067</span>
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums uppercase">84 SEATS LEFT</span>
+                </div>
+                <span class="font-label text-label-md text-accent uppercase tabular-nums">SAT 01 NOV · 21:00</span>
+                <h3 class="font-headline text-headline-md text-on-surface group-hover:text-on-primary-container transition-colors duration-state-change">Thames Midnight 10K</h3>
+                <p class="font-body text-body-md text-on-surface-variant">Peninsula Pier · Greenwich, London</p>
+              </div>
+              <div class="pt-gutter-md border-t border-outline-variant flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface tabular-nums">$35.00</span>
+                <a href="../event-detail/EventDetail.html" class="font-label text-label-md text-on-surface hover:text-accent uppercase">View Event →</a>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- SECTION G: FOOTER -->
+    <footer class="border-t border-outline-variant bg-surface-container-low">
+      <div class="max-w-7xl mx-auto px-gutter-lg lg:px-page-margin py-section-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-2 h-2 rounded-full bg-error inline-block"></span>
+            <span class="font-display text-title-md tracking-wider uppercase text-on-surface">EVENTRA</span>
+          </div>
+          <p class="font-body text-body-md text-on-surface-variant">Find your somewhere. Cinematic city discovery &amp; curated culture.</p>
+        </div>
+
+        <nav aria-label="Footer Navigation" class="flex flex-wrap items-center gap-gutter-xl">
+          <a href="#atlas" class="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Discover</a>
+          <a href="../my-bookings/MyBookings.html" class="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">My Bookings</a>
+          <a href="../customer-profile/CustomerProfile.html" class="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Profile</a>
+        </nav>
+
+        <span class="font-label text-label-sm text-on-surface-variant uppercase">© 2026 EVENTRA. ALL RIGHTS RESERVED.</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const EVENTS = {
+        1: { code: "01 · EVT-2026-014", cat: "MUSIC", title: "Nocturne Symphony", meta: "Barbican Concert Hall · Sat 18 Oct, 20:00", price: "$85.00", seats: "18 seats left" },
+        2: { code: "02 · EVT-2026-022", cat: "ARTS", title: "Analog Light Pavilion", meta: "Tate Modern Turbine · Sun 19 Oct, 18:30", price: "$70.00", seats: "12 seats left" },
+        3: { code: "03 · EVT-2026-031", cat: "TECHNOLOGY", title: "Systems & Cinema Forum", meta: "BFI Southbank · Wed 22 Oct, 09:30", price: "$145.00", seats: "34 seats left" },
+        4: { code: "04 · EVT-2026-044", cat: "THEATRE", title: "The Glass Meridian", meta: "Soho Theatre · Fri 24 Oct, 19:30", price: "$65.00", seats: "9 seats left" },
+        5: { code: "05 · EVT-2026-058", cat: "MUSIC", title: "Velvet Room Vinyl Session", meta: "Nightjar Loft · Sat 25 Oct, 22:00", price: "$42.00", seats: "21 seats left" },
+        6: { code: "06 · EVT-2026-067", cat: "SPORTS", title: "Thames Midnight 10K", meta: "Peninsula Pier · Sat 01 Nov, 21:00", price: "$35.00", seats: "84 seats left" }
+      };
+
+      const markers = document.querySelectorAll('.map-marker');
+      const coordBtns = document.querySelectorAll('[data-select-marker]');
+      const previewCode = document.getElementById('preview-code');
+      const previewCat = document.getElementById('preview-category');
+      const previewTitle = document.getElementById('preview-title');
+      const previewMeta = document.getElementById('preview-meta');
+      const previewPrice = document.getElementById('preview-price');
+      const previewSeats = document.getElementById('preview-seats');
+
+      function selectEvent(id) {
+        const ev = EVENTS[id];
+        if (!ev) return;
+        previewCode.textContent = ev.code;
+        previewCat.textContent = ev.cat;
+        previewTitle.textContent = ev.title;
+        previewMeta.textContent = ev.meta;
+        previewPrice.textContent = ev.price;
+        previewSeats.textContent = ev.seats;
+
+        markers.forEach((m) => {
+          const active = m.getAttribute('data-marker') === String(id);
+          m.classList.toggle('bg-primary', active);
+          m.classList.toggle('text-on-primary', active);
+          m.classList.toggle('border-2', active);
+          m.classList.toggle('border-soft-white', active);
+          m.classList.toggle('z-20', active);
+          m.classList.toggle('bg-surface-container', !active);
+          m.classList.toggle('text-on-surface', !active);
+          m.classList.toggle('border', !active);
+          m.classList.toggle('z-10', !active);
+        });
+
+        coordBtns.forEach((b) => {
+          const active = b.getAttribute('data-select-marker') === String(id);
+          b.classList.toggle('bg-surface-container', active);
+          b.classList.toggle('border-primary', active);
+          b.classList.toggle('bg-surface-container-low', !active);
+          b.classList.toggle('border-outline-variant', !active);
+        });
+      }
+
+      markers.forEach((m) => m.addEventListener('click', () => selectEvent(m.getAttribute('data-marker'))));
+      coordBtns.forEach((b) => b.addEventListener('click', () => selectEvent(b.getAttribute('data-select-marker'))));
+
+      // Hero hotspots sync to Atlas
+      document.querySelectorAll('[data-hotspot]').forEach((h) => {
+        h.addEventListener('click', () => {
+          selectEvent(h.getAttribute('data-hotspot'));
+          document.getElementById('atlas')?.scrollIntoView({ behavior: 'smooth' });
+        });
+      });
+
+      // Map zoom controls
+      let zoom = 1;
+      const mapCanvas = document.getElementById('map-canvas');
+      const zoomReadout = document.getElementById('zoom-readout');
+      function updateZoom(next) {
+        zoom = Math.min(1.4, Math.max(0.9, next));
+        if (mapCanvas) mapCanvas.style.transform = `scale(${zoom})`;
+        if (zoomReadout) zoomReadout.textContent = `${Math.round(zoom * 100)}%`;
+      }
+      document.getElementById('zoom-in')?.addEventListener('click', () => updateZoom(zoom + 0.15));
+      document.getElementById('zoom-out')?.addEventListener('click', () => updateZoom(zoom - 0.15));
+      document.getElementById('zoom-reset')?.addEventListener('click', () => updateZoom(1));
+
+      // Culture Index category filtering
+      const catTabs = document.querySelectorAll('.cat-tab');
+      const cards = document.querySelectorAll('.event-card');
+      const countEl = document.getElementById('listings-count');
+      let activeCat = 'ALL';
+
+      function applyFilters() {
+        const loc = document.getElementById('filter-location')?.value || 'ALL';
+        const price = document.getElementById('filter-price')?.value || 'ALL';
+        let visible = 0;
+
+        cards.forEach((card) => {
+          const cCat = card.getAttribute('data-category');
+          const cLoc = card.getAttribute('data-location');
+          const cPrice = Number(card.getAttribute('data-price') || 0);
+          let show = true;
+          if (activeCat !== 'ALL' && cCat !== activeCat) show = false;
+          if (loc !== 'ALL' && cLoc !== loc) show = false;
+          if (price === 'UNDER_50' && cPrice >= 50) show = false;
+          if (price === '50_TO_100' && (cPrice < 50 || cPrice > 100)) show = false;
+          if (price === 'OVER_100' && cPrice <= 100) show = false;
+          card.classList.toggle('hidden', !show);
+          if (show) visible++;
+        });
+        if (countEl) countEl.textContent = `(${visible} EVENT${visible === 1 ? '' : 'S'})`;
+      }
+
+      catTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeCat = tab.getAttribute('data-cat') || 'ALL';
+          catTabs.forEach((t) => {
+            const isSelected = t === tab;
+            t.setAttribute('aria-selected', String(isSelected));
+            t.classList.toggle('bg-soft-white', isSelected);
+            t.classList.toggle('text-obsidian', isSelected);
+            t.classList.toggle('bg-transparent', !isSelected);
+            t.classList.toggle('text-on-surface-variant', !isSelected);
+          });
+          applyFilters();
+        });
+      });
+
+      document.getElementById('filter-location')?.addEventListener('change', applyFilters);
+      document.getElementById('filter-price')?.addEventListener('change', applyFilters);
+    })();
+  </script>
+
+
+</body></html>

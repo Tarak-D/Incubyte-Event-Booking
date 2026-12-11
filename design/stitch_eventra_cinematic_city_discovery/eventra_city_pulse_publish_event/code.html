@@ -1,0 +1,454 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Publish Event — EVENTRA CITY PULSE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#10131D',
+        'deep-blue': '#192B50',
+        'electric-blue': '#315BDB',
+        'signal-red': '#F04438',
+        'ember-orange': '#FF713D',
+        'soft-white': '#F2F0EB',
+        'surface': '#10131D',
+        'surface-container-low': '#181B26',
+        'surface-container': '#192B50',
+        'surface-container-high': '#1E2F55',
+        'surface-container-highest': '#2D303B',
+        'on-surface': '#F2F0EB',
+        'on-surface-variant': '#A9AAB8',
+        'primary': '#315BDB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#002780',
+        'on-primary-container': '#DCE1FF',
+        'secondary': '#192B50',
+        'on-secondary': '#F2F0EB',
+        'accent': '#FF713D',
+        'on-accent': '#10131D',
+        'error': '#F04438',
+        'on-error': '#10131D',
+        'outline': '#444652',
+        'outline-variant': '#2D303B',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '96px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"DM Serif Display"', 'sans-serif'],
+        'headline': ['"DM Serif Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['88px', { lineHeight: '92px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.96px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '450ms',
+        'hero-reveal': '900ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-reveal': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'hero-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- CITY PULSE ADMIN SIDEBAR (Desktop) -->
+    <aside aria-label="City Pulse Navigation" class="hidden lg:flex lg:flex-col w-60 shrink-0 bg-surface-container-low border-r border-outline-variant min-h-[1024px] justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="h-16 px-gutter-lg flex items-center justify-between border-b border-outline-variant">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.25"></circle>
+              <path d="M12 2.5V6.5M12 17.5V21.5M2.5 12H6.5M17.5 12H21.5" stroke="currentColor" stroke-width="1.25"></path>
+              <circle cx="12" cy="12" r="2.5" fill="#F04438"></circle>
+            </svg>
+            <div class="flex flex-col">
+              <span class="font-display text-title-md tracking-wider uppercase leading-none">EVENTRA</span>
+              <span class="font-label text-label-sm text-accent uppercase tracking-widest">CITY PULSE</span>
+            </div>
+          </a>
+        </div>
+
+        <nav class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">radar</span>
+            <span>City Operations</span>
+          </a>
+          <a href="../admin-event-management/AdminEventManagement.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">layers</span>
+            <span>Event Inventory</span>
+          </a>
+          <a href="AdminCreateEvent.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm bg-surface-container text-on-surface border-l-2 border-primary rounded-sm font-body text-label-lg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_square</span>
+            <span>Publish Event</span>
+          </a>
+          <a href="../admin-bookings/AdminBookings.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">confirmation_number</span>
+            <span>Booking Operations</span>
+          </a>
+          <a href="../admin-seats/AdminSeats.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            <span>Seat Explorer</span>
+          </a>
+          <a href="../admin-profile/AdminProfile.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span>Profile / Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="px-gutter-sm">
+          <span class="font-label text-label-sm text-on-surface-variant uppercase block">PROVISIONED ROLE</span>
+          <span class="font-body text-body-md text-on-surface">System Administrator</span>
+        </div>
+        <a href="../homepage-discovery/HomepageDiscovery.html" class="flex items-center justify-between px-gutter-sm py-gutter-xs text-on-primary-container hover:text-on-surface font-label text-label-sm uppercase transition-colors duration-state-change">
+          <span>Public Atlas</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">north_east</span>
+        </a>
+        <a href="../customer-login/CustomerLogin.html" onclick="try{sessionStorage.removeItem(&#39;eventra_demo_session&#39;);}catch(_){}" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs text-on-surface-variant hover:text-error font-body text-body-md transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- MAIN PUBLISHING WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP STUDIO BAR -->
+      <header class="sticky top-0 z-30 h-16 bg-surface border-b border-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="mobile-menu-btn" type="button" aria-label="Open admin menu" class="lg:hidden text-on-surface p-1 border border-outline-variant rounded-sm">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <h1 class="font-headline text-headline-md text-on-surface truncate">Publishing Workspace</h1>
+            <span class="hidden sm:inline font-label text-label-sm text-on-surface-variant uppercase">NEW EXPERIENCE · LONDON ATLAS</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <a href="../admin-event-management/AdminEventManagement.html" class="font-label text-label-sm text-on-surface-variant hover:text-on-surface uppercase">← Inventory</a>
+        </div>
+      </header>
+
+      <!-- MOBILE NAV DRAWER -->
+      <div id="mobile-drawer" class="hidden lg:hidden bg-surface-container-low border-b border-outline-variant px-gutter-lg py-gutter-md flex flex-col gap-gutter-xs">
+        <a href="../admin-dashboard/AdminDashboard.html" class="font-body text-label-lg text-on-surface-variant py-1">City Operations</a>
+        <a href="../admin-event-management/AdminEventManagement.html" class="font-body text-label-lg text-on-surface-variant py-1">Event Inventory</a>
+        <a href="AdminCreateEvent.html" class="font-body text-label-lg text-on-surface py-1">Publish Event</a>
+        <a href="../admin-bookings/AdminBookings.html" class="font-body text-label-lg text-on-surface-variant py-1">Booking Operations</a>
+        <a href="../admin-seats/AdminSeats.html" class="font-body text-label-lg text-on-surface-variant py-1">Seat Explorer</a>
+        <a href="../admin-profile/AdminProfile.html" class="font-body text-label-lg text-on-surface-variant py-1">Profile / Settings</a>
+      </div>
+
+      <main class="flex-1 p-gutter-lg max-w-[1440px] w-full mx-auto">
+        <div id="pub-feedback" role="status" class="hidden mb-gutter-lg bg-surface-container border border-primary rounded-sm px-gutter-md py-gutter-sm flex items-center justify-between">
+          <span id="pub-feedback-text" class="font-body text-body-md text-on-surface"></span>
+          <a href="../admin-event-management/AdminEventManagement.html" class="font-label text-label-sm text-on-primary-container uppercase">View Inventory →</a>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- LEFT: EDITORIAL PUBLISHING FORM (7 cols) -->
+          <form id="publish-form" novalidate class="xl:col-span-7 flex flex-col gap-gutter-xl">
+
+            <!-- SECTION 01: EVENT IDENTITY -->
+            <section class="flex flex-col gap-gutter-md pb-gutter-lg border-b border-outline-variant">
+              <div class="flex items-center justify-between">
+                <h2 class="font-headline text-headline-md text-on-surface">01 · Event Identity</h2>
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">REQUIRED</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                <label class="sm:col-span-2 flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">Event Title *</span>
+                  <input id="ev-title" type="text" required value="Subterranean Resonance" placeholder="e.g. Subterranean Resonance" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">Unique Code *</span>
+                  <input id="ev-code" type="text" required value="EVT-2026-099" placeholder="EVT-2026-099" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-accent uppercase focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">Category *</span>
+                  <select id="ev-cat" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                    <option value="Music">Music</option>
+                    <option value="Arts">Arts</option>
+                    <option value="Technology">Technology</option>
+                    <option value="Theatre">Theatre</option>
+                    <option value="Sports">Sports</option>
+                  </select>
+                </label>
+
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">Editorial Photography *</span>
+                  <select id="ev-img" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                    <option value="../../assets/images/featured_symphony.jpg">Barbican Symphony Hall</option>
+                    <option value="../../assets/images/event_art_pavilion.jpg">Analog Light Pavilion</option>
+                    <option value="../../assets/images/event_jazz_underground.jpg">Underground Jazz Club</option>
+                    <option value="../../assets/images/event_tech_summit.jpg">Systems &amp; Cinema Forum</option>
+                    <option value="../../assets/images/event_theatre_stage.jpg">Chamber Theatre Stage</option>
+                    <option value="../../assets/images/event_night_marathon.jpg">Thames Midnight Run</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">Editorial Description *</span>
+                <textarea id="ev-desc" rows="3" required placeholder="Describe the atmosphere, curation, and why it belongs on the city atlas..." class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">Late-night spatial acoustics and analog modular synthesis staged beneath the vaulted arches of East London.</textarea>
+              </label>
+            </section>
+
+            <!-- SECTION 02: SCHEDULE & COORDINATES -->
+            <section class="flex flex-col gap-gutter-md pb-gutter-lg border-b border-outline-variant">
+              <div class="flex items-center justify-between">
+                <h2 class="font-headline text-headline-md text-on-surface">02 · Schedule &amp; Coordinates</h2>
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">LONDON ATLAS</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">Venue Name *</span>
+                  <input id="ev-venue" type="text" required value="Vaults beneath Shoreditch" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">Address / District *</span>
+                  <input id="ev-address" type="text" required value="42 Redchurch Street, E2 7DP" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">Event Date *</span>
+                  <input id="ev-date" type="date" required value="2026-12-18" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">Start Time *</span>
+                  <input id="ev-start" type="time" required value="20:30" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">End Time *</span>
+                  <input id="ev-end" type="time" required value="23:30" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+              </div>
+            </section>
+
+            <!-- SECTION 03: PRICING & SEAT CAPACITY -->
+            <section class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <h2 class="font-headline text-headline-md text-on-surface">03 · Pricing &amp; Seat Capacity</h2>
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">VALIDATION ACTIVE</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">Ticket Price ($) *</span>
+                  <input id="ev-price" type="number" min="1" step="0.01" required value="75.00" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase">Total Seat Capacity *</span>
+                  <input id="ev-seats" type="number" min="1" step="1" required value="150" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+              </div>
+
+              <p id="pub-err" class="hidden font-body text-body-md text-error"></p>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-outline-variant">
+                <button id="save-draft-btn" type="button" class="px-gutter-lg py-gutter-sm border border-outline text-on-surface rounded-sm font-body text-label-lg hover:border-primary transition-colors duration-state-change">
+                  Save as Draft
+                </button>
+                <button type="submit" class="px-gutter-xl py-gutter-sm bg-primary text-on-primary rounded-sm font-body text-label-lg hover:bg-electric-blue transition-colors duration-state-change">
+                  Publish to City Atlas
+                </button>
+              </div>
+            </section>
+
+          </form>
+
+          <!-- RIGHT: LIVE ATLAS PUBLICATION PREVIEW (5 cols) -->
+          <aside class="xl:col-span-5 flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-accent uppercase">LIVE ATLAS PREVIEW</span>
+              <span class="font-label text-label-sm text-on-surface-variant uppercase">CUSTOMER VIEW</span>
+            </div>
+
+            <article class="bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden flex flex-col">
+              <div class="relative aspect-[16/10] bg-obsidian">
+                <img id="prev-img" src="https://lh3.googleusercontent.com/aida/ALJJyrBc79wYsalVvkKFrSyEakpwqgDIdiFAiiq6tdAdXGiybYY4wjZ9_Ps-CB83ecA0pStmO-RVMQdjCFf1ajI4I7pAk4GM6Em9vO0PLwMFJl6QsPJPCo76RYQrIXZ0fZ4sl-cp0u9WTqFvm1WiFtrWmd-2TucV6oRf2JFF-zD3lXVkiYXRZe8fAo_Ue-7XApzCcY2EufAkHqDoXR7a2OCIMZI_vadpe03STWkZKzTgbNJqDOhJZMfmJaoyMzxB" alt="Event preview" class="w-full h-full object-cover">
+                <span id="prev-cat" class="absolute top-gutter-md left-gutter-md font-label text-label-sm bg-obsidian/90 text-on-surface border border-outline-variant px-gutter-sm py-0.5 rounded-sm uppercase">MUSIC</span>
+                <span id="prev-seats-badge" class="absolute top-gutter-md right-gutter-md font-label text-label-sm bg-primary-container text-on-primary-container px-gutter-sm py-0.5 rounded-sm uppercase tabular-nums">150 SEATS</span>
+              </div>
+
+              <div class="p-gutter-lg flex flex-col gap-gutter-md">
+                <div>
+                  <span id="prev-code" class="font-label text-label-sm text-accent uppercase block">EVT-2026-099</span>
+                  <h3 id="prev-title" class="font-headline text-headline-md text-on-surface mt-1">Subterranean Resonance</h3>
+                  <p id="prev-venue" class="font-body text-body-md text-on-surface-variant mt-1">Vaults beneath Shoreditch · 42 Redchurch Street, E2 7DP</p>
+                </div>
+
+                <p id="prev-desc" class="font-body text-body-md text-on-surface-variant text-pretty">
+                  Late-night spatial acoustics and analog modular synthesis staged beneath the vaulted arches of East London.
+                </p>
+
+                <div class="flex items-center justify-between pt-gutter-md border-t border-outline-variant">
+                  <div>
+                    <span class="font-label text-label-sm text-on-surface-variant uppercase block">SCHEDULE</span>
+                    <span id="prev-schedule" class="font-label text-label-md text-on-surface tabular-nums">2026-12-18 · 20:30</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="font-label text-label-sm text-on-surface-variant uppercase block">TICKET</span>
+                    <span id="prev-price" class="font-headline text-headline-md text-on-surface tabular-nums">$75.00</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </aside>
+
+        </div>
+      </main>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
+        document.getElementById('mobile-drawer')?.classList.toggle('hidden');
+      });
+
+      const titleEl = document.getElementById('ev-title');
+      const codeEl = document.getElementById('ev-code');
+      const catEl = document.getElementById('ev-cat');
+      const imgEl = document.getElementById('ev-img');
+      const descEl = document.getElementById('ev-desc');
+      const venueEl = document.getElementById('ev-venue');
+      const addrEl = document.getElementById('ev-address');
+      const dateEl = document.getElementById('ev-date');
+      const startEl = document.getElementById('ev-start');
+      const priceEl = document.getElementById('ev-price');
+      const seatsEl = document.getElementById('ev-seats');
+
+      const syncPreview = () => {
+        document.getElementById('prev-title').textContent = titleEl.value || 'Untitled Event';
+        document.getElementById('prev-code').textContent = (codeEl.value || 'EVT-2026-NEW').toUpperCase();
+        document.getElementById('prev-cat').textContent = (catEl.value || 'Music').toUpperCase();
+        document.getElementById('prev-img').src = imgEl.value;
+        document.getElementById('prev-desc').textContent = descEl.value || 'Editorial overview...';
+        document.getElementById('prev-venue').textContent = `${venueEl.value || 'Venue'} · ${addrEl.value || 'London'}`;
+        document.getElementById('prev-schedule').textContent = `${dateEl.value || 'TBD'} · ${startEl.value || '20:00'}`;
+        const p = parseFloat(priceEl.value || '0');
+        document.getElementById('prev-price').textContent = `$${isNaN(p) ? '0.00' : p.toFixed(2)}`;
+        const s = parseInt(seatsEl.value || '0', 10);
+        document.getElementById('prev-seats-badge').textContent = `${isNaN(s) ? 0 : s} SEATS`;
+      };
+
+      [titleEl, codeEl, catEl, imgEl, descEl, venueEl, addrEl, dateEl, startEl, priceEl, seatsEl].forEach((el) => {
+        el?.addEventListener('input', syncPreview);
+        el?.addEventListener('change', syncPreview);
+      });
+
+      const existingCodes = ['EVT-2026-014', 'EVT-2026-022', 'EVT-2026-031', 'EVT-2026-044'];
+      const errEl = document.getElementById('pub-err');
+      const fb = document.getElementById('pub-feedback');
+      const fbText = document.getElementById('pub-feedback-text');
+
+      document.getElementById('publish-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        errEl.classList.add('hidden');
+        const code = (codeEl.value || '').trim().toUpperCase();
+        const seats = parseInt(seatsEl.value, 10);
+        const price = parseFloat(priceEl.value);
+
+        if (!titleEl.value.trim() || !code || !venueEl.value.trim()) {
+          errEl.textContent = 'Complete all required identity and venue fields.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (existingCodes.includes(code)) {
+          errEl.textContent = `Event code ${code} already exists. Enter a unique event code.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (isNaN(seats) || seats <= 0 || isNaN(price) || price <= 0) {
+          errEl.textContent = 'Ticket price and total seat capacity must be positive numbers.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        fbText.textContent = `Published "${titleEl.value.trim()}" (${code}) to City Atlas inventory.`;
+        fb.classList.remove('hidden');
+      });
+
+      document.getElementById('save-draft-btn')?.addEventListener('click', () => {
+        fbText.textContent = `Saved "${titleEl.value.trim() || 'Untitled'}" as an unpublished studio draft.`;
+        fb.classList.remove('hidden');
+      });
+    })();
+  </script>
+
+
+</body></html>

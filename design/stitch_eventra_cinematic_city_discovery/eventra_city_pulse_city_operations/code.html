@@ -1,0 +1,555 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>City Operations — EVENTRA CITY PULSE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#10131D',
+        'deep-blue': '#192B50',
+        'electric-blue': '#315BDB',
+        'signal-red': '#F04438',
+        'ember-orange': '#FF713D',
+        'soft-white': '#F2F0EB',
+        'surface': '#10131D',
+        'surface-container-low': '#181B26',
+        'surface-container': '#192B50',
+        'surface-container-high': '#1E2F55',
+        'surface-container-highest': '#2D303B',
+        'on-surface': '#F2F0EB',
+        'on-surface-variant': '#A9AAB8',
+        'primary': '#315BDB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#002780',
+        'on-primary-container': '#DCE1FF',
+        'secondary': '#192B50',
+        'on-secondary': '#F2F0EB',
+        'accent': '#FF713D',
+        'on-accent': '#10131D',
+        'error': '#F04438',
+        'on-error': '#10131D',
+        'outline': '#444652',
+        'outline-variant': '#2D303B',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '96px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"DM Serif Display"', 'sans-serif'],
+        'headline': ['"DM Serif Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['88px', { lineHeight: '92px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.96px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '450ms',
+        'hero-reveal': '900ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-reveal': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'hero-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- CITY PULSE ADMIN SIDEBAR (Desktop) -->
+    <aside aria-label="City Pulse Navigation" class="hidden lg:flex lg:flex-col w-60 shrink-0 bg-surface-container-low border-r border-outline-variant min-h-[1024px] justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="h-16 px-gutter-lg flex items-center justify-between border-b border-outline-variant">
+          <a href="AdminDashboard.html" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.25"></circle>
+              <path d="M12 2.5V6.5M12 17.5V21.5M2.5 12H6.5M17.5 12H21.5" stroke="currentColor" stroke-width="1.25"></path>
+              <circle cx="12" cy="12" r="2.5" fill="#F04438"></circle>
+            </svg>
+            <div class="flex flex-col">
+              <span class="font-display text-title-md tracking-wider uppercase leading-none">EVENTRA</span>
+              <span class="font-label text-label-sm text-accent uppercase tracking-widest">CITY PULSE</span>
+            </div>
+          </a>
+        </div>
+
+        <nav class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="AdminDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm bg-surface-container text-on-surface border-l-2 border-primary rounded-sm font-body text-label-lg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">radar</span>
+            <span>City Operations</span>
+          </a>
+          <a href="../admin-event-management/AdminEventManagement.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">layers</span>
+            <span>Event Inventory</span>
+          </a>
+          <a href="../admin-create-event/AdminCreateEvent.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_square</span>
+            <span>Publish Event</span>
+          </a>
+          <a href="../admin-bookings/AdminBookings.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">confirmation_number</span>
+            <span>Booking Operations</span>
+          </a>
+          <a href="../admin-seats/AdminSeats.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            <span>Seat Explorer</span>
+          </a>
+          <a href="../admin-profile/AdminProfile.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span>Profile / Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="px-gutter-sm">
+          <span class="font-label text-label-sm text-on-surface-variant uppercase block">PROVISIONED ROLE</span>
+          <span class="font-body text-body-md text-on-surface">System Administrator</span>
+        </div>
+        <a href="../homepage-discovery/HomepageDiscovery.html" class="flex items-center justify-between px-gutter-sm py-gutter-xs text-on-primary-container hover:text-on-surface font-label text-label-sm uppercase transition-colors duration-state-change">
+          <span>Public Atlas</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">north_east</span>
+        </a>
+        <a href="../customer-login/CustomerLogin.html" onclick="try{sessionStorage.removeItem(&#39;eventra_demo_session&#39;);}catch(_){}" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs text-on-surface-variant hover:text-error font-body text-body-md transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- MAIN STUDIO SHELL -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP STUDIO BAR -->
+      <header class="sticky top-0 z-30 h-16 bg-surface border-b border-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="mobile-menu-btn" type="button" aria-label="Open admin menu" class="lg:hidden text-on-surface p-1 border border-outline-variant rounded-sm">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <h1 class="font-headline text-headline-md text-on-surface truncate">City Operations</h1>
+            <span class="hidden sm:inline font-label text-label-sm text-on-surface-variant uppercase">LONDON STUDIO · 51.5072° N, 0.1276° W</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <span class="hidden md:inline font-label text-label-sm text-on-surface-variant uppercase">FRI 11 DEC 2026</span>
+          <a href="../admin-create-event/AdminCreateEvent.html" class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-primary text-on-primary rounded-sm font-body text-label-lg hover:bg-electric-blue transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+            <span>Publish Event</span>
+          </a>
+          <div class="flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-surface-container-low border border-outline-variant rounded-sm">
+            <span class="w-5 h-5 rounded-full bg-primary text-on-primary font-label text-label-sm flex items-center justify-center">AD</span>
+            <span class="hidden sm:inline font-label text-label-sm text-on-surface uppercase">ADMIN</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- MOBILE NAV DRAWER -->
+      <div id="mobile-drawer" class="hidden lg:hidden bg-surface-container-low border-b border-outline-variant px-gutter-lg py-gutter-md flex flex-col gap-gutter-xs">
+        <a href="AdminDashboard.html" class="font-body text-label-lg text-on-surface py-1">City Operations</a>
+        <a href="../admin-event-management/AdminEventManagement.html" class="font-body text-label-lg text-on-surface-variant py-1">Event Inventory</a>
+        <a href="../admin-create-event/AdminCreateEvent.html" class="font-body text-label-lg text-on-surface-variant py-1">Publish Event</a>
+        <a href="../admin-bookings/AdminBookings.html" class="font-body text-label-lg text-on-surface-variant py-1">Booking Operations</a>
+        <a href="../admin-seats/AdminSeats.html" class="font-body text-label-lg text-on-surface-variant py-1">Seat Explorer</a>
+        <a href="../admin-profile/AdminProfile.html" class="font-body text-label-lg text-on-surface-variant py-1">Profile / Settings</a>
+      </div>
+
+      <!-- CITY OPERATIONS WORKSPACE -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- INTEGRATED CITY OPERATIONS TELEMETRY STRIP (Not 4 identical KPI cards) -->
+        <section aria-label="City operations telemetry" class="border-b border-outline-variant pb-gutter-md grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
+          <div class="flex items-center justify-between sm:justify-start sm:gap-gutter-md border-r border-outline-variant/60 pr-gutter-md">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Total Events</span>
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums">6</span>
+          </div>
+          <div class="flex items-center justify-between sm:justify-start sm:gap-gutter-md sm:border-r sm:border-outline-variant/60 sm:pr-gutter-md">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Upcoming</span>
+            <span class="font-headline text-headline-lg text-on-primary-container tabular-nums">5</span>
+          </div>
+          <div class="flex items-center justify-between sm:justify-start sm:gap-gutter-md border-r border-outline-variant/60 pr-gutter-md">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Total Bookings</span>
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums">248</span>
+          </div>
+          <div class="flex items-center justify-between sm:justify-start sm:gap-gutter-md">
+            <span class="font-label text-label-sm text-accent uppercase">Available Seats</span>
+            <span class="font-headline text-headline-lg text-accent tabular-nums">178</span>
+          </div>
+        </section>
+
+        <!-- PRIMARY STAGE: INTERACTIVE CITY MAP (8 cols) + CHRONOLOGICAL ACTIVITY TIMELINE (4 cols) -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- INTERACTIVE CITY OPERATIONS MAP -->
+          <div class="xl:col-span-8 bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden flex flex-col">
+            <div class="px-gutter-lg py-gutter-sm border-b border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm bg-obsidian">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2 h-2 rounded-full bg-error inline-block"></span>
+                <span class="font-label text-label-sm text-on-surface uppercase">LIVE CITY PULSE · LONDON EDITION</span>
+              </div>
+              <div class="flex items-center gap-gutter-md font-label text-label-sm text-on-surface-variant uppercase">
+                <span class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary inline-block"></span> On Sale</span>
+                <span class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-error inline-block"></span> Low Seats</span>
+              </div>
+            </div>
+
+            <div class="relative flex-1 min-h-[420px] bg-obsidian overflow-hidden">
+              <!-- Dark Cartography SVG -->
+              <svg viewBox="0 0 800 440" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full" aria-label="City Operations Event Map">
+                <rect width="800" height="440" fill="#10131D"></rect>
+                <g stroke="#1E2F55" stroke-width="1" opacity="0.5">
+                  <line x1="0" y1="88" x2="800" y2="88"></line>
+                  <line x1="0" y1="176" x2="800" y2="176"></line>
+                  <line x1="0" y1="264" x2="800" y2="264"></line>
+                  <line x1="0" y1="352" x2="800" y2="352"></line>
+                  <line x1="133" y1="0" x2="133" y2="440"></line>
+                  <line x1="266" y1="0" x2="266" y2="440"></line>
+                  <line x1="400" y1="0" x2="400" y2="440"></line>
+                  <line x1="533" y1="0" x2="533" y2="440"></line>
+                  <line x1="666" y1="0" x2="666" y2="440"></line>
+                </g>
+                <g stroke="#2D303B" stroke-width="1.5" fill="none">
+                  <path d="M30 390 L280 230 L490 190 L770 85"></path>
+                  <path d="M180 25 L265 200 L355 420"></path>
+                  <path d="M520 20 L485 215 L615 420"></path>
+                </g>
+                <path d="M-20 290 C130 270, 220 245, 340 270 C460 295, 560 230, 690 255 C740 265, 785 280, 820 275" stroke="#192B50" stroke-width="30" fill="none" stroke-linecap="round"></path>
+                <path d="M-20 290 C130 270, 220 245, 340 270 C460 295, 560 230, 690 255 C740 265, 785 280, 820 275" stroke="#315BDB" stroke-width="1" fill="none" opacity="0.45"></path>
+
+                <g stroke="#315BDB" stroke-width="1" stroke-dasharray="3 4" opacity="0.55">
+                  <line x1="390" y1="120" x2="465" y2="250"></line>
+                  <line x1="465" y1="250" x2="310" y2="245"></line>
+                  <line x1="310" y1="245" x2="205" y2="150"></line>
+                  <line x1="390" y1="120" x2="605" y2="145"></line>
+                </g>
+
+                <g fill="#A9AAB8" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="1.4" opacity="0.75">
+                  <text x="360" y="95">BARBICAN</text>
+                  <text x="455" y="285">BANKSIDE</text>
+                  <text x="275" y="280">SOUTHBANK</text>
+                  <text x="175" y="128">SOHO</text>
+                  <text x="585" y="122">SHOREDITCH</text>
+                </g>
+              </svg>
+
+              <!-- Interactive Map Markers -->
+              <button type="button" data-pulse-id="1" style="left: 48%; top: 25%;" class="pulse-marker -translate-x-1/2 -translate-y-1/2 absolute z-10 flex items-center gap-1.5 px-2.5 py-1 bg-error text-on-error border border-soft-white rounded-full shadow-none transition-transform duration-state-change hover:scale-105">
+                <span class="font-label text-label-sm font-medium tabular-nums">01</span>
+                <span class="font-label text-label-sm hidden sm:inline">18 LEFT</span>
+              </button>
+
+              <button type="button" data-pulse-id="2" style="left: 58%; top: 56%;" class="pulse-marker -translate-x-1/2 -translate-y-1/2 absolute z-10 flex items-center gap-1.5 px-2.5 py-1 bg-obsidian text-on-surface border border-error rounded-full transition-transform duration-state-change hover:scale-105">
+                <span class="w-2 h-2 rounded-full bg-error"></span>
+                <span class="font-label text-label-sm tabular-nums">02</span>
+              </button>
+
+              <button type="button" data-pulse-id="3" style="left: 38%; top: 55%;" class="pulse-marker -translate-x-1/2 -translate-y-1/2 absolute z-10 flex items-center gap-1.5 px-2.5 py-1 bg-obsidian text-on-surface border border-primary rounded-full transition-transform duration-state-change hover:scale-105">
+                <span class="w-2 h-2 rounded-full bg-primary"></span>
+                <span class="font-label text-label-sm tabular-nums">03</span>
+              </button>
+
+              <button type="button" data-pulse-id="4" style="left: 25%; top: 34%;" class="pulse-marker -translate-x-1/2 -translate-y-1/2 absolute z-10 flex items-center gap-1.5 px-2.5 py-1 bg-obsidian text-on-surface border border-error rounded-full transition-transform duration-state-change hover:scale-105">
+                <span class="w-2 h-2 rounded-full bg-error"></span>
+                <span class="font-label text-label-sm tabular-nums">04</span>
+              </button>
+
+              <button type="button" data-pulse-id="5" style="left: 75%; top: 33%;" class="pulse-marker -translate-x-1/2 -translate-y-1/2 absolute z-10 flex items-center gap-1.5 px-2.5 py-1 bg-obsidian text-on-surface border border-primary rounded-full transition-transform duration-state-change hover:scale-105">
+                <span class="w-2 h-2 rounded-full bg-primary"></span>
+                <span class="font-label text-label-sm tabular-nums">05</span>
+              </button>
+
+              <!-- Floating Selected Event Operations Inspector -->
+              <div id="pulse-inspector" class="relative md:absolute md:bottom-gutter-md md:left-gutter-md md:right-gutter-md z-20 mt-44 md:mt-0 m-gutter-sm md:m-0 bg-surface-container-low/95 border border-outline rounded-sm p-gutter-md flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img id="insp-img" src="https://lh3.googleusercontent.com/aida/ALJJyrBc79wYsalVvkKFrSyEakpwqgDIdiFAiiq6tdAdXGiybYY4wjZ9_Ps-CB83ecA0pStmO-RVMQdjCFf1ajI4I7pAk4GM6Em9vO0PLwMFJl6QsPJPCo76RYQrIXZ0fZ4sl-cp0u9WTqFvm1WiFtrWmd-2TucV6oRf2JFF-zD3lXVkiYXRZe8fAo_Ue-7XApzCcY2EufAkHqDoXR7a2OCIMZI_vadpe03STWkZKzTgbNJqDOhJZMfmJaoyMzxB" alt="Nocturne Symphony" class="w-20 h-14 object-cover rounded-sm shrink-0 border border-outline-variant">
+                  <div class="min-w-0 flex flex-col gap-0.5">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span id="insp-code" class="font-label text-label-sm text-accent uppercase">EVT-2026-014</span>
+                      <span id="insp-status" class="font-label text-label-sm text-error uppercase">· LOW SEATS</span>
+                    </div>
+                    <h2 id="insp-title" class="font-headline text-title-md text-on-surface truncate">Nocturne Symphony: Glass &amp; Brass</h2>
+                    <p id="insp-meta" class="font-body text-body-md text-on-surface-variant truncate">Barbican Concert Hall · Sat 18 Oct, 20:00 · $85.00</p>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-gutter-md shrink-0 border-t sm:border-t-0 border-outline-variant pt-gutter-sm sm:pt-0">
+                  <div class="text-left sm:text-right">
+                    <span class="font-label text-label-sm text-on-surface-variant uppercase block">OCCUPANCY</span>
+                    <span id="insp-seats" class="font-label text-label-md text-on-surface tabular-nums">82 / 100 booked</span>
+                  </div>
+                  <div class="flex items-center gap-gutter-xs">
+                    <a href="../admin-seats/AdminSeats.html" class="px-gutter-sm py-gutter-xs border border-outline text-on-surface rounded-sm font-label text-label-sm hover:border-primary uppercase transition-colors duration-state-change">Seats</a>
+                    <a href="../admin-event-management/AdminEventManagement.html" class="px-gutter-sm py-gutter-xs bg-primary text-on-primary rounded-sm font-label text-label-sm hover:bg-electric-blue uppercase transition-colors duration-state-change">Inspect</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CHRONOLOGICAL BOOKING ACTIVITY TIMELINE -->
+          <div class="xl:col-span-4 bg-surface-container-low border border-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-baseline justify-between border-b border-outline-variant pb-gutter-sm">
+              <h2 class="font-headline text-headline-md text-on-surface">Booking Timeline</h2>
+              <a href="../admin-bookings/AdminBookings.html" class="font-label text-label-sm text-on-primary-container hover:text-on-surface uppercase">All Ledger →</a>
+            </div>
+
+            <ol class="relative border-l border-outline-variant ml-2 pl-gutter-md flex flex-col gap-gutter-md my-auto">
+              <li class="relative">
+                <span class="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-primary border border-obsidian"></span>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-sm text-on-primary-container uppercase">#EV-2026-8419</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">12m ago</span>
+                </div>
+                <p class="font-body text-body-md text-on-surface mt-0.5">Claire Vance booked 2 tickets for Nocturne Symphony</p>
+                <span class="font-label text-label-sm text-on-surface-variant">$170.00 · Confirmed</span>
+              </li>
+
+              <li class="relative">
+                <span class="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-primary border border-obsidian"></span>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-sm text-on-primary-container uppercase">#EV-2026-8418</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">41m ago</span>
+                </div>
+                <p class="font-body text-body-md text-on-surface mt-0.5">Marcus Reid booked 1 ticket for Systems &amp; Cinema Forum</p>
+                <span class="font-label text-label-sm text-on-surface-variant">$145.00 · Confirmed</span>
+              </li>
+
+              <li class="relative">
+                <span class="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-error border border-obsidian"></span>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-sm text-error uppercase">#EV-2026-4801 · CANCELLED</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">2h ago</span>
+                </div>
+                <p class="font-body text-body-md text-on-surface mt-0.5">Elena Rostova cancelled 1 ticket · Seat restored</p>
+                <span class="font-label text-label-sm text-on-surface-variant">Systems &amp; Cinema Forum</span>
+              </li>
+
+              <li class="relative">
+                <span class="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-accent border border-obsidian"></span>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-sm text-accent uppercase">#EV-2026-8415</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">3h ago</span>
+                </div>
+                <p class="font-body text-body-md text-on-surface mt-0.5">Julian Mercer booked 4 tickets for Thames Midnight 10K</p>
+                <span class="font-label text-label-sm text-on-surface-variant">$180.00 · Confirmed</span>
+              </li>
+            </ol>
+
+            <div class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase">24H VELOCITY</span>
+              <span class="font-label text-label-md text-on-surface tabular-nums">+18 reservations</span>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- SECONDARY BAND: UPCOMING EVENT STRIP WITH PHOTOGRAPHY (7 cols) + VENUE CAPACITY PULSE (5 cols) -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- UPCOMING EVENT STRIP WITH PHOTOGRAPHY -->
+          <div class="xl:col-span-7 flex flex-col gap-gutter-sm">
+            <div class="flex items-baseline justify-between">
+              <h2 class="font-headline text-headline-md text-on-surface">Upcoming Roster</h2>
+              <a href="../admin-event-management/AdminEventManagement.html" class="font-label text-label-sm text-on-primary-container hover:text-on-surface uppercase">Manage Inventory →</a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md flex-1">
+              <a href="../admin-event-management/AdminEventManagement.html" class="group bg-surface-container-low border border-outline-variant hover:border-outline rounded-sm overflow-hidden flex flex-col">
+                <div class="relative aspect-[16/10] bg-obsidian overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBc79wYsalVvkKFrSyEakpwqgDIdiFAiiq6tdAdXGiybYY4wjZ9_Ps-CB83ecA0pStmO-RVMQdjCFf1ajI4I7pAk4GM6Em9vO0PLwMFJl6QsPJPCo76RYQrIXZ0fZ4sl-cp0u9WTqFvm1WiFtrWmd-2TucV6oRf2JFF-zD3lXVkiYXRZe8fAo_Ue-7XApzCcY2EufAkHqDoXR7a2OCIMZI_vadpe03STWkZKzTgbNJqDOhJZMfmJaoyMzxB" alt="Nocturne Symphony" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter">
+                  <span class="absolute top-gutter-xs left-gutter-xs font-label text-label-sm bg-obsidian/90 text-error border border-error px-1.5 py-0.5 rounded-sm uppercase">18 LEFT</span>
+                </div>
+                <div class="p-gutter-md flex flex-col gap-1 flex-1 justify-between">
+                  <div>
+                    <span class="font-label text-label-sm text-accent uppercase">EVT-2026-014</span>
+                    <h3 class="font-body text-body-md text-on-surface font-medium">Nocturne Symphony</h3>
+                  </div>
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums">18 Oct · Barbican</span>
+                </div>
+              </a>
+
+              <a href="../admin-event-management/AdminEventManagement.html" class="group bg-surface-container-low border border-outline-variant hover:border-outline rounded-sm overflow-hidden flex flex-col">
+                <div class="relative aspect-[16/10] bg-obsidian overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCd6CpnCId-iv_2Yel0ZUeNKTEnZq1VRc8cqBuBX3sH6-wRQOrscyH9KcqsSL76qzmoCQMsvHC8QzOG2nR2kacRx5yOcFiL5tiFkpeHmsZA7USonI8Bf9eg3yMzQ_9AkibX1vjNztTi4DH2rDRtO3jodmmqiKwFpZrTuNituPTXPQGdKIaz10E6-lj4z0iGe--wzLuszNZzAgLbR12GnPWccNXZsA2FxC739bOJeYI1mHLsGnaSEKW_jPHhWg" alt="Analog Light Pavilion" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter">
+                  <span class="absolute top-gutter-xs left-gutter-xs font-label text-label-sm bg-obsidian/90 text-error border border-error px-1.5 py-0.5 rounded-sm uppercase">12 LEFT</span>
+                </div>
+                <div class="p-gutter-md flex flex-col gap-1 flex-1 justify-between">
+                  <div>
+                    <span class="font-label text-label-sm text-accent uppercase">EVT-2026-022</span>
+                    <h3 class="font-body text-body-md text-on-surface font-medium">Analog Light Pavilion</h3>
+                  </div>
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums">19 Oct · Tate Turbine</span>
+                </div>
+              </a>
+
+              <a href="../admin-event-management/AdminEventManagement.html" class="group bg-surface-container-low border border-outline-variant hover:border-outline rounded-sm overflow-hidden flex flex-col">
+                <div class="relative aspect-[16/10] bg-obsidian overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCmx8VxMTvgdLqoWdfzvAB3FhDtfSApqhLjOkJ4QyUsWURWZ-DxyJRzbIvsrA_r_BsLQ48OHwgPo9BfoS8mVePj-jGermN0xMtSdmWcNPtUbsD-lMB3hzBurRTViGbccRNefwIHXYISMXr58imMPcuj4GChMOgyl2op_zE6Ld2oEIHheV3iBykFuAVYRJhVC_DoUpAR3x3Z1a8HWvslJ3Lwpht2P0HVNrOUOKLJnWuKMa7f0KMLypmuEmFY" alt="Systems and Cinema Forum" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter">
+                  <span class="absolute top-gutter-xs left-gutter-xs font-label text-label-sm bg-primary text-on-primary px-1.5 py-0.5 rounded-sm uppercase">ON SALE</span>
+                </div>
+                <div class="p-gutter-md flex flex-col gap-1 flex-1 justify-between">
+                  <div>
+                    <span class="font-label text-label-sm text-accent uppercase">EVT-2026-031</span>
+                    <h3 class="font-body text-body-md text-on-surface font-medium">Systems &amp; Cinema</h3>
+                  </div>
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums">22 Oct · BFI Southbank</span>
+                </div>
+              </a>
+            </div>
+          </div>
+
+          <!-- VENUE CAPACITY OPERATIONS TOOL -->
+          <div class="xl:col-span-5 bg-surface-container-low border border-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-baseline justify-between border-b border-outline-variant pb-gutter-sm">
+              <h2 class="font-headline text-headline-md text-on-surface">Venue Capacity Pulse</h2>
+              <a href="../admin-seats/AdminSeats.html" class="font-label text-label-sm text-on-primary-container hover:text-on-surface uppercase">Seat Explorer →</a>
+            </div>
+
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-body text-body-md text-on-surface">Barbican Concert Hall</span>
+                  <span class="font-label text-label-sm text-error tabular-nums">82 / 100 · 18 avail</span>
+                </div>
+                <div class="grid grid-cols-10 gap-1">
+                  <span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-error/40 border border-error rounded-sm"></span><span class="h-2 bg-obsidian border border-outline-variant rounded-sm"></span>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-body text-body-md text-on-surface">Tate Modern Turbine</span>
+                  <span class="font-label text-label-sm text-error tabular-nums">48 / 60 · 12 avail</span>
+                </div>
+                <div class="grid grid-cols-10 gap-1">
+                  <span class="h-2 bg-accent rounded-sm"></span><span class="h-2 bg-accent rounded-sm"></span><span class="h-2 bg-accent rounded-sm"></span><span class="h-2 bg-accent rounded-sm"></span><span class="h-2 bg-accent rounded-sm"></span><span class="h-2 bg-accent rounded-sm"></span><span class="h-2 bg-accent rounded-sm"></span><span class="h-2 bg-accent rounded-sm"></span><span class="h-2 bg-obsidian border border-outline-variant rounded-sm"></span><span class="h-2 bg-obsidian border border-outline-variant rounded-sm"></span>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-body text-body-md text-on-surface">BFI Southbank</span>
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums">86 / 120 · 34 avail</span>
+                </div>
+                <div class="grid grid-cols-10 gap-1">
+                  <span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-primary rounded-sm"></span><span class="h-2 bg-obsidian border border-outline-variant rounded-sm"></span><span class="h-2 bg-obsidian border border-outline-variant rounded-sm"></span><span class="h-2 bg-obsidian border border-outline-variant rounded-sm"></span>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-body text-body-md text-on-surface">Soho Theatre</span>
+                  <span class="font-label text-label-sm text-error tabular-nums">71 / 80 · 9 avail</span>
+                </div>
+                <div class="grid grid-cols-10 gap-1">
+                  <span class="h-2 bg-error rounded-sm"></span><span class="h-2 bg-error rounded-sm"></span><span class="h-2 bg-error rounded-sm"></span><span class="h-2 bg-error rounded-sm"></span><span class="h-2 bg-error rounded-sm"></span><span class="h-2 bg-error rounded-sm"></span><span class="h-2 bg-error rounded-sm"></span><span class="h-2 bg-error rounded-sm"></span><span class="h-2 bg-error rounded-sm"></span><span class="h-2 bg-obsidian border border-outline-variant rounded-sm"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+  <script data-stitch-original-script="708a9dc54e1356e3===../../assets/images/featured_symphony.jpg|||75146b7033270a70===../../assets/images/event_art_pavilion.jpg|||6fbb63e489325e17===../../assets/images/event_tech_summit.jpg|||cc391ba8f40cbc86===../../assets/images/event_theatre_stage.jpg|||f15958420ee89fd5===../../assets/images/event_night_marathon.jpg">
+    (function () {
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const mobileDrawer = document.getElementById('mobile-drawer');
+      mobileBtn?.addEventListener('click', () => mobileDrawer?.classList.toggle('hidden'));
+
+      const pulseData = {
+        '1': { code: 'EVT-2026-014', status: '· LOW SEATS', statusClass: 'text-error', title: 'Nocturne Symphony: Glass & Brass', meta: 'Barbican Concert Hall · Sat 18 Oct, 20:00 · $85.00', seats: '82 / 100 booked', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBc79wYsalVvkKFrSyEakpwqgDIdiFAiiq6tdAdXGiybYY4wjZ9_Ps-CB83ecA0pStmO-RVMQdjCFf1ajI4I7pAk4GM6Em9vO0PLwMFJl6QsPJPCo76RYQrIXZ0fZ4sl-cp0u9WTqFvm1WiFtrWmd-2TucV6oRf2JFF-zD3lXVkiYXRZe8fAo_Ue-7XApzCcY2EufAkHqDoXR7a2OCIMZI_vadpe03STWkZKzTgbNJqDOhJZMfmJaoyMzxB' },
+        '2': { code: 'EVT-2026-022', status: '· LOW SEATS', statusClass: 'text-error', title: 'Analog Light Pavilion', meta: 'Tate Modern Turbine · Sun 19 Oct, 18:30 · $70.00', seats: '48 / 60 booked', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCd6CpnCId-iv_2Yel0ZUeNKTEnZq1VRc8cqBuBX3sH6-wRQOrscyH9KcqsSL76qzmoCQMsvHC8QzOG2nR2kacRx5yOcFiL5tiFkpeHmsZA7USonI8Bf9eg3yMzQ_9AkibX1vjNztTi4DH2rDRtO3jodmmqiKwFpZrTuNituPTXPQGdKIaz10E6-lj4z0iGe--wzLuszNZzAgLbR12GnPWccNXZsA2FxC739bOJeYI1mHLsGnaSEKW_jPHhWg' },
+        '3': { code: 'EVT-2026-031', status: '· ON SALE', statusClass: 'text-on-primary-container', title: 'Systems & Cinema Forum', meta: 'BFI Southbank · Wed 22 Oct, 09:30 · $145.00', seats: '86 / 120 booked', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCmx8VxMTvgdLqoWdfzvAB3FhDtfSApqhLjOkJ4QyUsWURWZ-DxyJRzbIvsrA_r_BsLQ48OHwgPo9BfoS8mVePj-jGermN0xMtSdmWcNPtUbsD-lMB3hzBurRTViGbccRNefwIHXYISMXr58imMPcuj4GChMOgyl2op_zE6Ld2oEIHheV3iBykFuAVYRJhVC_DoUpAR3x3Z1a8HWvslJ3Lwpht2P0HVNrOUOKLJnWuKMa7f0KMLypmuEmFY' },
+        '4': { code: 'EVT-2026-044', status: '· LOW SEATS', statusClass: 'text-error', title: 'The Glass Meridian', meta: 'Soho Theatre · Fri 24 Oct, 19:30 · $65.00', seats: '71 / 80 booked', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDbL-3tdfBYkZ2v4TjG7hA1hm4XVnBuWvptzRG00VR9nzQ2jYyQASreSH4ltK8hdYatGtqfQ3KEA1R_ho0qDo6FjSQ5N4KLf0QzSv-JmwZkmJW_zCPXXi2YyIKCsn6dg9GYcoEP_U9JAdAYesjtH9w7vYaxfbXAfrUYwU44En4DqTYlpL8ooBKsiws6xyIRKdUc2aQLNf1ANeHV_beUCsObWiPWmvke7DqZJd6u34x1QsiLq9nXtL5_9XyImd0' },
+        '5': { code: 'EVT-2026-052', status: '· ON SALE', statusClass: 'text-on-primary-container', title: 'Thames Midnight 10K', meta: 'Greenwich Peninsula · Sat 25 Oct, 23:00 · $45.00', seats: '142 / 200 booked', img: 'https://lh3.googleusercontent.com/aida/ALJJyrA5vL36q6ANgZKsJrRn2B1J9ZtrcdCupRv3ZMzVMeCLDMr-DNWBT-JGqT1-UjALtlbdG59bFw2Hml1ydlHQz--uiq2FN6_XiRQzrkdWcFs9OFK36M10971JYfOyqjgHLA6odRJYZ_zVZLhzVeORsEOjOoe3ip1x04Zfe6PmJNh2bYC7TanFdbPqRRYvPcNZ-eo_EZsiLhAS_a8ZlURhqnaAKguBQeQ2O1fGUUcbZgM-eiQdK2JsXyOpKd51lH0d' }
+      };
+
+      const markers = document.querySelectorAll('.pulse-marker');
+      const inspImg = document.getElementById('insp-img');
+      const inspCode = document.getElementById('insp-code');
+      const inspStatus = document.getElementById('insp-status');
+      const inspTitle = document.getElementById('insp-title');
+      const inspMeta = document.getElementById('insp-meta');
+      const inspSeats = document.getElementById('insp-seats');
+
+      markers.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-pulse-id');
+          const d = pulseData[id];
+          if (!d) return;
+          inspImg.src = d.img;
+          inspImg.alt = d.title;
+          inspCode.textContent = d.code;
+          inspStatus.textContent = d.status;
+          inspStatus.className = 'font-label text-label-sm uppercase ' + d.statusClass;
+          inspTitle.textContent = d.title;
+          inspMeta.textContent = d.meta;
+          inspSeats.textContent = d.seats;
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

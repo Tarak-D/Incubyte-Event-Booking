@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { AlertCircle, Info, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { events, type EventItem } from './data/events'
 import AdminLayout from './AdminLayout'
 
 const categories = Array.from(new Set(events.map((event) => event.category)))
+const dialogFocusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 function formatPrice(price: number) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price)
@@ -20,6 +21,9 @@ function AdminEventManagement() {
   const [draftTitle, setDraftTitle] = useState('')
   const [draftVenue, setDraftVenue] = useState('')
   const [draftPrice, setDraftPrice] = useState('')
+  const deleteDialogRef = useRef<HTMLElement | null>(null)
+  const editDialogRef = useRef<HTMLFormElement | null>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
 
   const filteredEvents = events.filter((event) => {
     const searchText = `${event.code} ${event.title} ${event.detailTitle ?? ''} ${event.venue}`.toLowerCase()
@@ -27,13 +31,80 @@ function AdminEventManagement() {
   })
   const selectedEvent = filteredEvents.find((event) => event.id === selectedEventId) ?? filteredEvents[0]
 
-  function openEditPreview(event: EventItem) {
+  function openEditPreview(event: EventItem, trigger: HTMLElement) {
+    returnFocusRef.current = trigger
     setNotice('')
     setEditingEvent(event)
     setDraftTitle(event.detailTitle ?? event.title)
     setDraftVenue(event.venue)
     setDraftPrice(String(event.price))
   }
+
+  function handleDialogKeyDown(event: KeyboardEvent<HTMLElement>, closeDialog: () => void) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      closeDialog()
+      return
+    }
+
+    if (event.key !== 'Tab') return
+
+    const dialog = event.currentTarget
+    const focusableElements = Array.from(dialog.querySelectorAll<HTMLElement>(dialogFocusableSelector))
+    const firstFocusable = focusableElements[0]
+    const lastFocusable = focusableElements[focusableElements.length - 1]
+
+    if (!firstFocusable || !lastFocusable) {
+      event.preventDefault()
+      return
+    }
+
+    const focusIsOutsideDialog = !dialog.contains(document.activeElement)
+    if (event.shiftKey && (document.activeElement === firstFocusable || focusIsOutsideDialog)) {
+      event.preventDefault()
+      lastFocusable.focus()
+    } else if (!event.shiftKey && (document.activeElement === lastFocusable || focusIsOutsideDialog)) {
+      event.preventDefault()
+      firstFocusable.focus()
+    }
+  }
+
+  useLayoutEffect(() => {
+    const dialog = editingEvent ? editDialogRef.current : deleteDialogRef.current
+    if (!dialog) return
+
+    const app = dialog.closest<HTMLElement>('.admin-app')
+    const inertedElements: Array<{ element: HTMLElement; wasInert: boolean }> = []
+    let branch: HTMLElement = dialog
+
+    while (app && branch !== app) {
+      const parent = branch.parentElement
+      if (!parent) break
+
+      for (const sibling of Array.from(parent.children)) {
+        if (sibling instanceof HTMLElement && sibling !== branch) {
+          inertedElements.push({ element: sibling, wasInert: sibling.hasAttribute('inert') })
+          sibling.setAttribute('inert', '')
+        }
+      }
+
+      branch = parent
+    }
+
+    dialog.querySelector<HTMLElement>(dialogFocusableSelector)?.focus()
+
+    return () => {
+      inertedElements.forEach(({ element, wasInert }) => {
+        if (wasInert) {
+          element.setAttribute('inert', '')
+        } else {
+          element.removeAttribute('inert')
+        }
+      })
+      returnFocusRef.current?.focus()
+      returnFocusRef.current = null
+    }
+  }, [editingEvent, pendingDelete])
 
   function submitEditPreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -122,14 +193,19 @@ function AdminEventManagement() {
                     onClick={() => setSelectedEventId(event.id)}
                   >
                     <td>
-                      <div className="admin-event-name-cell">
+                      <button
+                        className="admin-event-name-cell"
+                        type="button"
+                        aria-label={`Select event ${event.detailTitle ?? event.title}`}
+                        aria-pressed={selectedEvent?.id === event.id}
+                      >
                         <img src={event.image} alt="" />
                         <div className="admin-event-name-copy">
                           <span>{event.code} · {event.category}</span>
                           <strong>{event.detailTitle ?? event.title}</strong>
                           <span className="admin-event-venue">{event.venue}</span>
                         </div>
-                      </div>
+                      </button>
                     </td>
                     <td>{event.detailDateLabel}</td>
                     <td>{formatPrice(event.price)}</td>
@@ -148,7 +224,7 @@ function AdminEventManagement() {
                           type="button"
                           onClick={(clickEvent) => {
                             clickEvent.stopPropagation()
-                            openEditPreview(event)
+                            openEditPreview(event, clickEvent.currentTarget)
                           }}
                         >
                           Edit
@@ -158,6 +234,7 @@ function AdminEventManagement() {
                           type="button"
                           onClick={(clickEvent) => {
                             clickEvent.stopPropagation()
+                            returnFocusRef.current = clickEvent.currentTarget
                             setPendingDelete(event)
                             setNotice('')
                           }}
@@ -199,11 +276,18 @@ function AdminEventManagement() {
                   <p>{event.venue} · {event.dateLabel} · {formatPrice(event.price)}</p>
                   <p>Seat field: {event.seats} (sample, not live). Bookings/capacity unavailable.</p>
                   <div className="admin-event-mobile-actions">
-                    <button className="admin-text-action" type="button" onClick={() => openEditPreview(event)}>Edit preview</button>
+                    <button
+                      className="admin-text-action"
+                      type="button"
+                      onClick={(clickEvent) => openEditPreview(event, clickEvent.currentTarget)}
+                    >
+                      Edit preview
+                    </button>
                     <button
                       className="admin-text-action danger"
                       type="button"
-                      onClick={() => {
+                      onClick={(clickEvent) => {
+                        returnFocusRef.current = clickEvent.currentTarget
                         setPendingDelete(event)
                         setNotice('')
                       }}
@@ -266,10 +350,18 @@ function AdminEventManagement() {
 
       {pendingDelete && (
         <div className="admin-dialog-backdrop">
-          <section className="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-preview-title">
+          <section
+            ref={deleteDialogRef}
+            className="admin-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-preview-title"
+            aria-describedby="delete-preview-description"
+            onKeyDown={(event) => handleDialogKeyDown(event, () => setPendingDelete(null))}
+          >
             <span className="admin-eyebrow">PREVIEW ONLY</span>
             <h2 id="delete-preview-title">Delete event from catalog?</h2>
-            <p>
+            <p id="delete-preview-description">
               This previews deleting {pendingDelete.code}. Confirming will not remove it or change the shared event catalog.
             </p>
             <div className="admin-dialog-actions">
@@ -283,15 +375,20 @@ function AdminEventManagement() {
       {editingEvent && (
         <div className="admin-dialog-backdrop">
           <form
+            ref={editDialogRef}
             className="admin-dialog admin-edit-dialog"
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-preview-title"
+            aria-describedby="edit-preview-description"
+            onKeyDown={(event) => handleDialogKeyDown(event, () => setEditingEvent(null))}
             onSubmit={submitEditPreview}
           >
             <span className="admin-eyebrow">NON-PERSISTENT EDIT PREVIEW</span>
             <h2 id="edit-preview-title">Edit event details</h2>
-            <p>Changes in this form are temporary preview values only. They will not update the catalog.</p>
+            <p id="edit-preview-description">
+              Changes in this form are temporary preview values only. They will not update the catalog.
+            </p>
             <label>
               Event title
               <input value={draftTitle} onChange={(event) => setDraftTitle(event.target.value)} />

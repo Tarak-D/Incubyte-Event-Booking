@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
@@ -87,6 +87,66 @@ describe('App routes', () => {
 
     expect(screen.getByRole('heading', { name: 'Event Inventory Studio' })).toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()
+  })
+
+  it('opens the Booking Operations route with the navigation item active', () => {
+    renderAt('/admin/bookings')
+
+    expect(screen.getByRole('heading', { name: 'Booking Operations' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Booking Operations' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('heading', { name: 'Booking records unavailable' })).toBeInTheDocument()
+  })
+
+  it('opens the Seat Explorer route with the navigation item active', () => {
+    renderAt('/admin/seats')
+
+    expect(screen.getByRole('heading', { name: 'Seat Management' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Seat Explorer' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('heading', { name: 'Live seat inventory is unavailable' })).toBeInTheDocument()
+  })
+
+  it('opens the Admin Profile & Settings route with the navigation item active', () => {
+    renderAt('/admin/settings')
+
+    expect(screen.getByRole('heading', { name: 'Profile & Studio Settings' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Profile / Settings' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('region', { name: 'Access summary' })).toHaveTextContent('Not verified')
+  })
+
+  it('navigates to Booking Operations from the mobile admin menu', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin')
+
+    await user.click(screen.getByRole('button', { name: 'Open admin menu' }))
+    const mobileNavigation = screen.getByRole('navigation', { name: 'Mobile City Pulse navigation' })
+    await user.click(within(mobileNavigation).getByRole('link', { name: 'Booking Operations' }))
+
+    expect(screen.getByRole('heading', { name: 'Booking Operations' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Mobile City Pulse navigation' })).not.toBeInTheDocument()
+  })
+
+  it('navigates to Seat Explorer from the mobile admin menu', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin')
+
+    await user.click(screen.getByRole('button', { name: 'Open admin menu' }))
+    const mobileNavigation = screen.getByRole('navigation', { name: 'Mobile City Pulse navigation' })
+    await user.click(within(mobileNavigation).getByRole('link', { name: 'Seat Explorer' }))
+
+    expect(screen.getByRole('heading', { name: 'Seat Management' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Mobile City Pulse navigation' })).not.toBeInTheDocument()
+  })
+
+  it('navigates to Profile & Settings from the mobile admin menu', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin')
+
+    await user.click(screen.getByRole('button', { name: 'Open admin menu' }))
+    const mobileNavigation = screen.getByRole('navigation', { name: 'Mobile City Pulse navigation' })
+    await user.click(within(mobileNavigation).getByRole('link', { name: 'Profile / Settings' }))
+
+    expect(screen.getByRole('heading', { name: 'Profile & Studio Settings' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Mobile City Pulse navigation' })).not.toBeInTheDocument()
   })
 
   it('navigates from inventory to the publish preview and back', async () => {
