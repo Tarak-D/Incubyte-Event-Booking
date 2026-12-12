@@ -1,0 +1,520 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — EVENTRA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#10131D',
+        'deep-blue': '#192B50',
+        'electric-blue': '#315BDB',
+        'signal-red': '#F04438',
+        'ember-orange': '#FF713D',
+        'soft-white': '#F2F0EB',
+        'surface': '#10131D',
+        'surface-container-low': '#181B26',
+        'surface-container': '#192B50',
+        'surface-container-high': '#1E2F55',
+        'surface-container-highest': '#2D303B',
+        'on-surface': '#F2F0EB',
+        'on-surface-variant': '#A9AAB8',
+        'primary': '#315BDB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#002780',
+        'on-primary-container': '#DCE1FF',
+        'secondary': '#192B50',
+        'on-secondary': '#F2F0EB',
+        'accent': '#FF713D',
+        'on-accent': '#10131D',
+        'error': '#F04438',
+        'on-error': '#10131D',
+        'outline': '#444652',
+        'outline-variant': '#2D303B',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '96px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"DM Serif Display"', 'sans-serif'],
+        'headline': ['"DM Serif Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['88px', { lineHeight: '92px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.96px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '450ms',
+        'hero-reveal': '900ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-reveal': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'hero-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] grid grid-cols-1 lg:grid-cols-12" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- LEFT EDITORIAL PANEL (Desktop) -->
+    <div class="hidden lg:flex lg:col-span-5 relative overflow-hidden border-r border-outline-variant bg-obsidian flex-col justify-between p-gutter-xl">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrBbDMH7GNsXxy0W7zmdwY_5JnQWLvUIHpZ5w6xcT8h1TuCZWPtsXwjHaR4rZQHTXhzxXnOK5ESPRdk194zaAwKkTRno5pp8NfTGVAXC4EVVqBjO5OFwsyRqK_nH-rjmeUr7qYQmHOzBzmlCoc6NKel0Lwo6OUBAFIEeAdEPRzKFb9wBJwZkTORugMdTAdortmQxl9P9Vbbuy9i5h-MIyyPdw3RkNi7Nb8xI7ZCEBnGUX9J3WkdKoyV8jVE" alt="Aerial night view of illuminated city avenues" class="absolute inset-0 w-full h-full object-cover opacity-65">
+      <div class="absolute inset-0 bg-gradient-to-b from-obsidian/85 via-obsidian/55 to-obsidian/95 pointer-events-none"></div>
+
+      <div class="relative z-10 flex items-center justify-between">
+        <a href="../homepage-discovery/HomepageDiscovery.html" class="flex items-center gap-gutter-sm text-on-surface">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.25"></circle>
+            <path d="M12 2.5V6.5M12 17.5V21.5M2.5 12H6.5M17.5 12H21.5" stroke="currentColor" stroke-width="1.25"></path>
+            <circle cx="12" cy="12" r="2.5" fill="#F04438"></circle>
+          </svg>
+          <span class="font-display text-title-md tracking-wider uppercase">EVENTRA</span>
+        </a>
+        <span class="font-label text-label-sm text-on-surface-variant uppercase">51.5072° N, 0.1276° W</span>
+      </div>
+
+      <div class="relative z-10 max-w-md flex flex-col gap-gutter-md">
+        <span class="font-label text-label-md text-accent uppercase">MEMBER ACCESS</span>
+        <h2 class="font-headline text-display-lg text-on-surface text-balance">
+          Return to your <em class="italic text-on-primary-container">somewhere.</em>
+        </h2>
+        <p class="font-body text-body-lg text-on-surface-variant text-pretty">
+          Sign in to manage your upcoming tickets, saved coordinates, and cultural bookings across the city.
+        </p>
+      </div>
+
+      <div class="relative z-10">
+        <span class="font-label text-label-sm text-on-surface-variant uppercase">© 2026 EVENTRA · AFTERDARK ATLAS</span>
+      </div>
+    </div>
+
+    <!-- RIGHT AUTHENTICATION FORM PANEL -->
+    <main class="lg:col-span-7 flex flex-col justify-between p-gutter-lg sm:p-gutter-xl bg-surface">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-gutter-md">
+          <a href="../homepage-discovery/HomepageDiscovery.html" class="lg:hidden flex items-center gap-gutter-xs text-on-surface">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.25"></circle>
+              <circle cx="12" cy="12" r="2.5" fill="#F04438"></circle>
+            </svg>
+            <span class="font-display text-title-md tracking-wider uppercase">EVENTRA</span>
+          </a>
+          <a href="../homepage-discovery/HomepageDiscovery.html" class="hidden lg:inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant hover:text-on-surface uppercase transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+            <span>Back to Atlas</span>
+          </a>
+        </div>
+        <a id="top-register-link" href="../customer-register/CustomerRegister.html" class="font-label text-label-md text-on-primary-container hover:text-on-surface uppercase transition-colors duration-state-change">
+          Create Account →
+        </a>
+      </div>
+
+      <div class="w-full max-w-md mx-auto my-auto py-gutter-lg flex flex-col gap-gutter-lg">
+        <!-- Prominent Two-Option Role Selector -->
+        <div role="tablist" aria-label="Account Role" class="grid grid-cols-2 gap-gutter-xs p-1 bg-surface-container-low border border-outline-variant rounded-sm">
+          <button id="role-tab-customer" type="button" role="tab" aria-selected="true" data-role="customer" class="flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm border border-primary bg-surface-container text-on-surface font-label text-label-md uppercase transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person</span>
+            <span>Customer</span>
+          </button>
+          <button id="role-tab-admin" type="button" role="tab" aria-selected="false" data-role="admin" class="flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm border border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-md uppercase transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield_person</span>
+            <span>Administrator</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center gap-gutter-xs">
+            <span id="role-eyebrow" class="font-label text-label-md text-accent uppercase">EVENTRA ACCESS</span>
+            <span id="admin-access-badge" class="hidden inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-surface-container border border-outline-variant rounded-sm font-label text-label-sm text-on-primary-container uppercase">
+              <span class="material-symbols-outlined text-[12px]" aria-hidden="true">verified_user</span>
+              <span>Administrator Access</span>
+            </span>
+          </div>
+          <h1 id="login-heading" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Welcome back</h1>
+          <p id="login-subtitle" class="font-body text-body-md text-on-surface-variant">
+            Sign in with your Eventra customer account to manage bookings and explore the Discovery Atlas.
+          </p>
+        </div>
+
+        <!-- Global Error / Success Banner -->
+        <div id="login-alert" role="alert" class="hidden border rounded-sm p-gutter-md flex items-start gap-gutter-sm">
+          <span id="login-alert-icon" class="material-symbols-outlined text-[18px] mt-0.5" aria-hidden="true">error</span>
+          <p id="login-alert-text" class="font-body text-body-md"></p>
+        </div>
+
+        <form id="login-form" novalidate class="flex flex-col gap-gutter-md">
+          <!-- Email -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-on-surface-variant uppercase" data-design-text-token="label-md">Email Address</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">mail</span>
+              <input id="login-email" type="email" required autocomplete="email" placeholder="claire.vance@london.uk" class="w-full bg-surface-container-low border border-outline-variant rounded-sm pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+            <span id="login-email-err" class="hidden font-body text-body-md text-error" data-design-text-token="body-md"></span>
+          </label>
+
+          <!-- Password -->
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <label for="login-password" class="font-label text-label-md text-on-surface-variant uppercase">Password</label>
+              <a id="forgot-pw-link" href="#forgot" class="font-label text-label-sm text-on-primary-container hover:text-on-surface uppercase">Forgot password?</a>
+            </div>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">lock</span>
+              <input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter your password" class="w-full bg-surface-container-low border border-outline-variant rounded-sm pl-10 pr-12 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+              <button id="toggle-login-pw" type="button" aria-label="Show password" class="absolute right-3 text-on-surface-variant hover:text-on-surface">
+                <span class="material-symbols-outlined text-[18px]">visibility</span>
+              </button>
+            </div>
+            <span id="login-pw-err" class="hidden font-body text-body-md text-error"></span>
+          </div>
+
+          <!-- Submit Button -->
+          <button id="login-submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md bg-primary text-on-primary rounded-sm font-body text-label-lg transition-colors duration-state-change hover:bg-electric-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50">
+            <span id="login-submit-label" data-design-text-token="label-lg">Sign In to Eventra</span>
+          </button>
+        </form>
+
+        <!-- Demo-Only Customer Credentials (shown in Customer mode) -->
+        <div id="customer-demo-box" class="bg-surface-container-low border border-outline-variant rounded-sm p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-sm text-accent uppercase">Customer Demo · Prototype Only</span>
+            <button id="fill-customer-demo" type="button" class="font-label text-label-sm text-on-primary-container hover:text-on-surface uppercase border border-outline-variant px-gutter-sm py-1 rounded-sm transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              Fill Customer
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs font-body text-body-md">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase">Demo Email</span>
+              <span class="font-mono text-body-md text-on-surface">claire.vance@london.uk</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase">Demo Password</span>
+              <span class="font-mono text-body-md text-on-surface">ClaireDemo2026!</span>
+            </div>
+          </div>
+          <p class="font-body text-body-md text-on-surface-variant">
+            Prototype-only authentication, not production security. Grants Customer access to Discovery, My Bookings, and Profile.
+          </p>
+        </div>
+
+        <!-- Demo-Only Provisioned Administrator Credentials (shown in Administrator mode) -->
+        <div id="admin-demo-box" class="hidden bg-surface-container-low border border-outline-variant rounded-sm p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-sm text-accent uppercase">Provisioned Admin Demo · Prototype Only</span>
+            <button id="fill-admin-demo" type="button" class="font-label text-label-sm text-on-primary-container hover:text-on-surface uppercase border border-outline-variant px-gutter-sm py-1 rounded-sm transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              Fill Admin
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs font-body text-body-md">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase">Demo Email</span>
+              <span class="font-mono text-body-md text-on-surface">ops@eventra.london</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase">Demo Password</span>
+              <span class="font-mono text-body-md text-on-surface">PulseAdmin2026!</span>
+            </div>
+          </div>
+          <p class="font-body text-body-md text-on-surface-variant">
+            Prototype-only authentication, not production security. In production, role assignment is verified by the backend account, not this selector.
+          </p>
+        </div>
+
+        <!-- Customer Registration Footer (Customer mode) -->
+        <div id="bottom-register-row" class="pt-gutter-lg border-t border-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-md text-on-surface-variant">New to Eventra?</span>
+          <a href="../customer-register/CustomerRegister.html" class="font-label text-label-md text-on-primary-container hover:text-on-surface uppercase">Register Customer Account</a>
+        </div>
+
+        <!-- Administrator Provisioning Notice (Administrator mode) -->
+        <div id="admin-provision-note" class="hidden pt-gutter-lg border-t border-outline-variant">
+          <p class="font-body text-body-md text-on-surface-variant">
+            Administrator accounts are provisioned internally. Public registration is disabled for City Pulse access.
+          </p>
+        </div>
+      </div>
+
+      <div class="lg:hidden">
+        <span class="font-label text-label-sm text-on-surface-variant uppercase">© 2026 EVENTRA</span>
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const DEMO_ADMIN_EMAIL = 'ops@eventra.london';
+      const DEMO_ADMIN_PW = 'PulseAdmin2026!';
+      const DEMO_CUSTOMER_EMAIL = 'claire.vance@london.uk';
+      const DEMO_CUSTOMER_PW = 'ClaireDemo2026!';
+
+      let selectedRole = 'customer';
+      let isSubmitting = false;
+
+      const tabCustomer = document.getElementById('role-tab-customer');
+      const tabAdmin = document.getElementById('role-tab-admin');
+      const roleEyebrow = document.getElementById('role-eyebrow');
+      const adminAccessBadge = document.getElementById('admin-access-badge');
+      const loginHeading = document.getElementById('login-heading');
+      const loginSubtitle = document.getElementById('login-subtitle');
+      const topRegisterLink = document.getElementById('top-register-link');
+      const bottomRegisterRow = document.getElementById('bottom-register-row');
+      const adminProvisionNote = document.getElementById('admin-provision-note');
+      const customerDemoBox = document.getElementById('customer-demo-box');
+      const adminDemoBox = document.getElementById('admin-demo-box');
+      const submitLabel = document.getElementById('login-submit-label');
+
+      const form = document.getElementById('login-form');
+      const emailEl = document.getElementById('login-email');
+      const pwEl = document.getElementById('login-password');
+      const emailErr = document.getElementById('login-email-err');
+      const pwErr = document.getElementById('login-pw-err');
+      const alertBox = document.getElementById('login-alert');
+      const alertIcon = document.getElementById('login-alert-icon');
+      const alertText = document.getElementById('login-alert-text');
+      const submitBtn = document.getElementById('login-submit');
+      const togglePw = document.getElementById('toggle-login-pw');
+      const fillCustomerBtn = document.getElementById('fill-customer-demo');
+      const fillAdminBtn = document.getElementById('fill-admin-demo');
+      const forgotPwLink = document.getElementById('forgot-pw-link');
+
+      const ACTIVE_TAB_CLS = 'flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm border border-primary bg-surface-container text-on-surface font-label text-label-md uppercase transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+      const INACTIVE_TAB_CLS = 'flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm border border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-md uppercase transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+
+      function clearErrors() {
+        emailErr.classList.add('hidden');
+        pwErr.classList.add('hidden');
+        alertBox.classList.add('hidden');
+      }
+
+      function showAlert(kind, message) {
+        if (kind === 'error') {
+          alertBox.className = 'bg-surface-container-low border border-error rounded-sm p-gutter-md flex items-start gap-gutter-sm';
+          alertIcon.textContent = 'error';
+          alertIcon.className = 'material-symbols-outlined text-[18px] mt-0.5 text-error';
+        } else {
+          alertBox.className = 'bg-surface-container border border-primary rounded-sm p-gutter-md flex items-start gap-gutter-sm';
+          alertIcon.textContent = kind === 'info' ? 'info' : 'check_circle';
+          alertIcon.className = 'material-symbols-outlined text-[18px] mt-0.5 text-on-primary-container';
+        }
+        alertText.textContent = message;
+        alertText.className = 'font-body text-body-md text-on-surface';
+      }
+
+      function setRole(role) {
+        selectedRole = role === 'admin' ? 'admin' : 'customer';
+        const isAdminTab = selectedRole === 'admin';
+        isSubmitting = false;
+        submitBtn.disabled = false;
+        clearErrors();
+
+        tabCustomer.className = isAdminTab ? INACTIVE_TAB_CLS : ACTIVE_TAB_CLS;
+        tabCustomer.setAttribute('aria-selected', String(!isAdminTab));
+        tabAdmin.className = isAdminTab ? ACTIVE_TAB_CLS : INACTIVE_TAB_CLS;
+        tabAdmin.setAttribute('aria-selected', String(isAdminTab));
+
+        if (isAdminTab) {
+          roleEyebrow.textContent = 'CITY PULSE STUDIO';
+          adminAccessBadge.classList.remove('hidden');
+          loginHeading.textContent = 'City Pulse Sign In';
+          loginSubtitle.textContent = 'Sign in with a provisioned administrator account to open City Pulse operations.';
+          emailEl.placeholder = 'ops@eventra.london';
+          submitLabel.textContent = 'Sign In to City Pulse';
+          topRegisterLink.classList.add('hidden');
+          bottomRegisterRow.classList.add('hidden');
+          adminProvisionNote.classList.remove('hidden');
+          customerDemoBox.classList.add('hidden');
+          adminDemoBox.classList.remove('hidden');
+        } else {
+          roleEyebrow.textContent = 'EVENTRA ACCESS';
+          adminAccessBadge.classList.add('hidden');
+          loginHeading.textContent = 'Welcome back';
+          loginSubtitle.textContent = 'Sign in with your Eventra customer account to manage bookings and explore the Discovery Atlas.';
+          emailEl.placeholder = 'claire.vance@london.uk';
+          submitLabel.textContent = 'Sign In to Eventra';
+          topRegisterLink.classList.remove('hidden');
+          bottomRegisterRow.classList.remove('hidden');
+          adminProvisionNote.classList.add('hidden');
+          customerDemoBox.classList.remove('hidden');
+          adminDemoBox.classList.add('hidden');
+        }
+      }
+
+      tabCustomer?.addEventListener('click', () => setRole('customer'));
+      tabAdmin?.addEventListener('click', () => setRole('admin'));
+
+      fillCustomerBtn?.addEventListener('click', () => {
+        if (selectedRole !== 'customer') setRole('customer');
+        emailEl.value = DEMO_CUSTOMER_EMAIL;
+        pwEl.value = DEMO_CUSTOMER_PW;
+        clearErrors();
+      });
+
+      fillAdminBtn?.addEventListener('click', () => {
+        if (selectedRole !== 'admin') setRole('admin');
+        emailEl.value = DEMO_ADMIN_EMAIL;
+        pwEl.value = DEMO_ADMIN_PW;
+        clearErrors();
+      });
+
+      forgotPwLink?.addEventListener('click', (e) => {
+        e.preventDefault();
+        clearErrors();
+        showAlert('info', selectedRole === 'admin'
+          ? 'Prototype-only: administrator password resets are managed internally. Use the Fill Admin button below to test.'
+          : 'Prototype-only: password reset emails are disabled in this static preview. Use the Fill Customer button below to test.');
+      });
+
+      togglePw?.addEventListener('click', () => {
+        const isPw = pwEl.type === 'password';
+        pwEl.type = isPw ? 'text' : 'password';
+        togglePw.setAttribute('aria-label', isPw ? 'Hide password' : 'Show password');
+        togglePw.querySelector('span').textContent = isPw ? 'visibility_off' : 'visibility';
+      });
+
+      function handleLoginSubmit(e) {
+        if (e) e.preventDefault();
+        if (isSubmitting) return;
+        clearErrors();
+
+        let valid = true;
+        const emailVal = emailEl.value.trim().toLowerCase();
+        if (!emailVal || !emailVal.includes('@')) {
+          emailErr.textContent = 'Enter a valid email address.';
+          emailErr.classList.remove('hidden');
+          valid = false;
+        }
+        if (!pwEl.value || pwEl.value.length < 6) {
+          pwErr.textContent = 'Password must be at least 6 characters.';
+          pwErr.classList.remove('hidden');
+          valid = false;
+        }
+        if (!valid) return;
+
+        // Security model: selecting Administrator in the UI does NOT grant admin privileges.
+        // Customer demo credentials are strictly Customer-only and rejected in Administrator mode.
+        if (selectedRole === 'admin') {
+          if (emailVal !== DEMO_ADMIN_EMAIL || pwEl.value !== DEMO_ADMIN_PW) {
+            showAlert('error', 'Invalid administrator credentials. Customer accounts cannot access Administrator mode—use the provisioned demo admin account (ops@eventra.london / PulseAdmin2026!).');
+            return;
+          }
+        } else {
+          if (emailVal === DEMO_ADMIN_EMAIL) {
+            showAlert('error', 'Provisioned administrator accounts must sign in using the Administrator tab.');
+            return;
+          }
+          if (emailVal === DEMO_CUSTOMER_EMAIL && pwEl.value !== DEMO_CUSTOMER_PW) {
+            showAlert('error', 'Invalid demo customer credentials. Use ClaireDemo2026! to sign in as Claire Vance.');
+            return;
+          }
+        }
+
+        isSubmitting = true;
+        submitBtn.disabled = true;
+        submitLabel.textContent = 'Signing in...';
+
+        const isVerifiedAdmin = selectedRole === 'admin' && emailVal === DEMO_ADMIN_EMAIL && pwEl.value === DEMO_ADMIN_PW;
+        const assignedRole = isVerifiedAdmin ? 'Administrator' : 'Customer';
+        const targetUrl = isVerifiedAdmin
+          ? '../admin-dashboard/AdminDashboard.html'
+          : '../homepage-discovery/HomepageDiscovery.html';
+
+        try {
+          sessionStorage.setItem('eventra_demo_session', JSON.stringify({
+            email: emailVal,
+            role: assignedRole
+          }));
+        } catch (_) {}
+
+        const canNavigateRelative =
+          window.location.protocol === 'file:' ||
+          window.location.pathname.includes('/screens/');
+
+        if (canNavigateRelative) {
+          showAlert(
+            'success',
+            isVerifiedAdmin
+              ? 'Authenticated as Administrator (prototype-only). Routing to City Pulse — City Operations...'
+              : 'Authenticated as Customer (prototype-only). Routing to Eventra Discovery Homepage...'
+          );
+          setTimeout(() => {
+            window.location.assign(targetUrl);
+          }, 150);
+        } else {
+          isSubmitting = false;
+          submitBtn.disabled = false;
+          submitLabel.textContent = isVerifiedAdmin ? 'Sign In to City Pulse' : 'Sign In to Eventra';
+          showAlert(
+            'success',
+            isVerifiedAdmin
+              ? 'Authenticated as Administrator (prototype-only). Target screen: Eventra City Pulse — City Operations (cross-screen redirects are disabled in Stitch srcdoc preview; export ZIP or open the City Operations canvas node).'
+              : 'Authenticated as Customer (prototype-only). Target screen: Eventra — Discovery Homepage (cross-screen redirects are disabled in Stitch srcdoc preview; export ZIP or open the Discovery Homepage canvas node).'
+          );
+        }
+      }
+
+      form?.addEventListener('submit', handleLoginSubmit);
+      submitBtn?.addEventListener('click', handleLoginSubmit);
+
+      setRole('customer');
+    })();
+  </script>
+
+
+</body></html>

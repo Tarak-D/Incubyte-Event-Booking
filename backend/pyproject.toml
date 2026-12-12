@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools==75.8.2"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eventra-backend"
+version = "0.1.0"
+description = "Backend foundation for the Incubyte Event Ticket Booking System"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic==1.15.2",
+    "argon2-cffi==23.1.0",
+    "email-validator==2.2.0",
+    "fastapi==0.115.12",
+    "PyJWT==2.10.1",
+    "psycopg[binary]==3.2.6",
+    "pydantic-settings==2.8.1",
+    "python-dotenv==1.0.1",
+    "SQLAlchemy==2.0.40",
+    "uvicorn[standard]==0.34.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx==0.28.1",
+    "pytest==8.3.5",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"

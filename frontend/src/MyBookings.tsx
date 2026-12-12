@@ -1,44 +1,101 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowUpRight, CalendarClock, Info, Ticket } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { cancelBooking, listMyBookings, type Booking } from './api/bookings'
+import { getApiErrorMessage } from './api/client'
 import CustomerAreaLayout from './CustomerAreaLayout'
 
 type BookingTab = 'upcoming' | 'past'
 
-function BookingUnavailable() {
-  return (
-    <div className="customer-empty-state">
-      <span className="customer-empty-icon"><Ticket size={30} aria-hidden="true" /></span>
-      <h2>Booking history is unavailable</h2>
-      <p>
-        Reservation data is not connected in this preview. No booking records or cancellation status are being shown.
-      </p>
-      <Link className="customer-primary-link" to="/#atlas">
-        Discover Events <ArrowUpRight size={15} aria-hidden="true" />
-      </Link>
-    </div>
-  )
+function formatPrice(value: string) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(value))
+}
+
+function formatDate(value: string) {
+  return new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 function MyBookings() {
   const [activeTab, setActiveTab] = useState<BookingTab>('upcoming')
+  const [bookings, setBookings] = useState<Booking[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [pendingId, setPendingId] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [now] = useState(() => Date.now())
+
+  const refreshBookings = useCallback(async () => {
+    setIsLoading(true)
+    setError('')
+    try {
+      setBookings(await listMyBookings())
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, 'Your bookings could not be loaded.'))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    listMyBookings()
+      .then((result) => {
+        if (active) setBookings(result)
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(getApiErrorMessage(requestError, 'Your bookings could not be loaded.'))
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => { active = false }
+  }, [])
+
+  const partitionedBookings = useMemo(() => {
+    return {
+      upcoming: bookings.filter((booking) => (
+        booking.status === 'confirmed' && new Date(booking.event.event_datetime).getTime() > now
+      )),
+      past: bookings.filter((booking) => (
+        booking.status === 'cancelled' || new Date(booking.event.event_datetime).getTime() <= now
+      )),
+    }
+  }, [bookings, now])
+
+  async function handleCancel(booking: Booking) {
+    setPendingId(booking.id)
+    setError('')
+    setNotice('')
+    try {
+      const result = await cancelBooking(booking.id)
+      setNotice(`Booking cancelled. ${result.tickets_restored} ticket${result.tickets_restored === 1 ? '' : 's'} returned to availability.`)
+      await refreshBookings()
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, 'The booking could not be cancelled.'))
+    } finally {
+      setPendingId(null)
+    }
+  }
+
+  const visibleBookings = partitionedBookings[activeTab]
 
   return (
     <CustomerAreaLayout activePage="bookings">
       <section className="customer-page-heading" aria-labelledby="bookings-heading">
         <div className="customer-heading-copy">
           <span className="customer-eyebrow">CUSTOMER RESERVATIONS</span>
-          <h1 id="bookings-heading">My <em>Bookings</em></h1>
-          <p>Review reservation status, event coordinates, and cancellation eligibility once booking history is connected.</p>
+          <h1>My <em>Bookings</em></h1>
+          <p>Review your confirmed tickets and cancellation status.</p>
         </div>
         <div className="customer-stats" aria-label="Booking totals">
           <div className="customer-stat">
             <span>Upcoming Passes</span>
-            <strong aria-label="Unavailable">—</strong>
+            <strong>{isLoading ? '…' : partitionedBookings.upcoming.length}</strong>
           </div>
           <div className="customer-stat">
-            <span>Past Events</span>
-            <strong aria-label="Unavailable">—</strong>
+            <span>Past &amp; Cancelled</span>
+            <strong>{isLoading ? '…' : partitionedBookings.past.length}</strong>
           </div>
         </div>
       </section>
@@ -74,29 +131,69 @@ function MyBookings() {
 
       <section
         className="booking-panel"
-        id="booking-panel-upcoming"
+        id={`booking-panel-${activeTab}`}
         role="tabpanel"
-        aria-labelledby="booking-tab-upcoming"
-        hidden={activeTab !== 'upcoming'}
+        aria-labelledby={`booking-tab-${activeTab}`}
       >
-        <BookingUnavailable />
+        {isLoading ? (
+          <div className="customer-empty-state" role="status">Loading your bookings…</div>
+        ) : error ? (
+          <div className="customer-empty-state" role="alert">
+            <h2>Booking history could not be loaded</h2>
+            <p>{error}</p>
+            <button className="customer-primary-link" type="button" onClick={() => void refreshBookings()}>
+              Try again
+            </button>
+          </div>
+        ) : notice ? (
+          <p className="profile-alert" role="status"><Info size={16} aria-hidden="true" />{notice}</p>
+        ) : null}
+
+        {!isLoading && !error && !notice && visibleBookings.length === 0 && (
+          <div className="customer-empty-state">
+            <span className="customer-empty-icon"><Ticket size={30} aria-hidden="true" /></span>
+            <h2>{bookings.length === 0 ? 'No bookings yet' : 'No bookings in this section'}</h2>
+            <p>Your confirmed reservations and cancellation status will appear here.</p>
+            <Link className="customer-primary-link" to="/#atlas">
+              Discover Events <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+
+        {!isLoading && !error && visibleBookings.length > 0 && (
+          <div className="customer-booking-list">
+            {visibleBookings.map((booking) => {
+              const isCancellable = booking.status === 'confirmed' &&
+                new Date(booking.event.event_datetime).getTime() > now
+              return (
+                <article className="customer-booking-card" key={booking.id}>
+                  <div className="customer-booking-copy">
+                    <span className="customer-eyebrow">{booking.event.event_code}</span>
+                    <h2>{booking.event.name}</h2>
+                    <p><CalendarClock size={15} aria-hidden="true" />{formatDate(booking.event.event_datetime)}</p>
+                    <p>{booking.tickets} ticket{booking.tickets === 1 ? '' : 's'} · Booked {formatDate(booking.booked_at)}</p>
+                    <p>Total paid at booking: {formatPrice(booking.total_price)}</p>
+                    <strong className={`customer-booking-status status-${booking.status}`}>{booking.status}</strong>
+                  </div>
+                  {isCancellable && (
+                    <button
+                      className="customer-cancel-button"
+                      type="button"
+                      disabled={pendingId === booking.id}
+                      onClick={() => void handleCancel(booking)}
+                    >
+                      {pendingId === booking.id ? 'Cancelling…' : 'Cancel Booking'}
+                    </button>
+                  )}
+                </article>
+              )
+            })}
+          </div>
+        )}
+
         <p className="profile-alert">
           <Info size={16} aria-hidden="true" />
-          Cancellation controls are unavailable until verified bookings and the cancellation service are connected.
-        </p>
-      </section>
-
-      <section
-        className="booking-panel"
-        id="booking-panel-past"
-        role="tabpanel"
-        aria-labelledby="booking-tab-past"
-        hidden={activeTab !== 'past'}
-      >
-        <BookingUnavailable />
-        <p className="profile-alert">
-          <CalendarClock size={16} aria-hidden="true" />
-          Past and cancelled booking statuses will appear when booking history is connected.
+          Cancellation is available before the event starts and is confirmed by the Eventra API.
         </p>
       </section>
     </CustomerAreaLayout>

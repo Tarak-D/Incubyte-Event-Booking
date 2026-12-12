@@ -1,15 +1,63 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import AppRouter from './AppRouter'
+import { AuthProvider } from './auth/AuthContext'
+import { saveSession } from './api/session'
+import { listEvents, getEvent, searchEvents, type ApiEvent } from './api/events'
+import { listMyBookings, cancelBooking } from './api/bookings'
+import { sessionExpiredEvent } from './api/session'
 
-afterEach(cleanup)
+vi.mock('./api/events', () => ({
+  listEvents: vi.fn(),
+  searchEvents: vi.fn(),
+  getEvent: vi.fn(),
+  createEvent: vi.fn(),
+  updateEvent: vi.fn(),
+  deleteEvent: vi.fn(),
+}))
+vi.mock('./api/bookings', () => ({
+  createBooking: vi.fn(),
+  listMyBookings: vi.fn(),
+  cancelBooking: vi.fn(),
+}))
 
-function renderAt(path: string) {
+const events: ApiEvent[] = [
+  { id: '1', event_code: 'EVT-001', name: 'Analog Light Pavilion', venue: 'Tate Modern Turbine', category: 'arts', event_datetime: '2027-05-21T19:30:00Z', ticket_price: '35.00', available_seats: 18 },
+  { id: '2', event_code: 'EVT-002', name: 'Systems & Cinema Forum', venue: 'Barbican Centre', category: 'conference', event_datetime: '2027-05-22T18:00:00Z', ticket_price: '80.00', available_seats: 45 },
+]
+
+afterEach(() => {
+  cleanup()
+  window.sessionStorage.clear()
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(listEvents).mockResolvedValue(events)
+  vi.mocked(searchEvents).mockResolvedValue(events)
+  vi.mocked(getEvent).mockImplementation(async (id) => {
+    const event = events.find((item) => item.id === id)
+    if (!event) throw new Error('Event not found.')
+    return event
+  })
+  vi.mocked(listMyBookings).mockResolvedValue([])
+  vi.mocked(cancelBooking).mockResolvedValue({
+    id: 'booking-1',
+    status: 'cancelled',
+    tickets_restored: 1,
+    available_seats: 1,
+  })
+})
+
+function renderAt(path: string, role?: 'CUSTOMER' | 'ADMIN') {
+  if (role) saveSession({ accessToken: 'test-token', role })
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AppRouter />
+      <AuthProvider>
+        <AppRouter />
+      </AuthProvider>
     </MemoryRouter>,
   )
 }
@@ -21,51 +69,55 @@ describe('App routes', () => {
     expect(screen.getByRole('heading', { name: 'DISCOVER' })).toBeInTheDocument()
   })
 
-  it('opens the matching detail route from an event card', async () => {
+  it('opens the matching event detail route from an API-backed card', async () => {
     const user = userEvent.setup()
     renderAt('/')
 
-    await user.click(screen.getAllByRole('link', { name: 'View Event' })[0])
+    await user.click(await screen.findAllByRole('link', { name: 'View Event' }).then((links) => links[0]))
 
-    expect(screen.getByRole('heading', { name: 'Analog Light Pavilion' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Analog Light Pavilion' })).toBeInTheDocument()
   })
 
   it('opens the selected event from the City Atlas preview', async () => {
     const user = userEvent.setup()
     renderAt('/')
 
-    await user.click(screen.getByRole('button', { name: 'Event 03: Systems & Cinema Forum' }))
-    await user.click(screen.getAllByRole('link', { name: 'Explore Event' })[0])
+    await user.click(await screen.findByRole('button', { name: 'Select event Systems & Cinema Forum' }))
+    const preview = screen.getByRole('article', { name: 'Selected event preview' })
+    await user.click(within(preview).getByRole('link', { name: 'Explore Event' }))
 
-    expect(screen.getByRole('heading', { name: 'Systems & Cinema Forum' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Systems & Cinema Forum' })).toBeInTheDocument()
   })
 
-  it('opens the customer login route', () => {
-    renderAt('/sign-in')
-
+  it('opens the customer login and registration routes', () => {
+    const { unmount } = renderAt('/sign-in')
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
-  })
+    unmount()
 
-  it('opens the customer registration route', () => {
     renderAt('/register')
-
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument()
   })
 
-  it('navigates between registration and login routes', async () => {
-    const user = userEvent.setup()
-    renderAt('/register')
-
-    await user.click(screen.getAllByRole('link', { name: 'Sign In' })[0])
-
+  it('redirects unauthenticated customers from protected bookings to sign in', () => {
+    renderAt('/my-bookings')
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
   })
 
-  it('opens the bookings route without inventing reservation records', () => {
-    renderAt('/my-bookings')
+  it('clears an expired session and returns the user to sign in', async () => {
+    renderAt('/my-bookings', 'CUSTOMER')
+
+    act(() => window.dispatchEvent(new Event(sessionExpiredEvent)))
+
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your session expired.')
+    expect(window.sessionStorage.getItem('eventra.auth.session')).toBeNull()
+  })
+
+  it('renders the authenticated customer booking route', async () => {
+    renderAt('/my-bookings', 'CUSTOMER')
 
     expect(screen.getByRole('heading', { name: 'My Bookings' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Booking history is unavailable' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'No bookings yet' })).toBeInTheDocument()
   })
 
   it('opens the profile route without inventing customer identity', () => {
@@ -75,23 +127,86 @@ describe('App routes', () => {
     expect(screen.getByText('No customer profile available')).toBeInTheDocument()
   })
 
-  it('opens the City Operations admin preview route', () => {
-    renderAt('/admin')
-
-    expect(screen.getByRole('heading', { name: 'City Operations' })).toBeInTheDocument()
-    expect(screen.getByText('Admin interface preview. No authentication or authorization is connected.')).toBeInTheDocument()
+  it('redirects customers away from the admin area', () => {
+    renderAt('/admin', 'CUSTOMER')
+    expect(screen.getByRole('heading', { name: 'DISCOVER' })).toBeInTheDocument()
   })
 
-  it('opens the Event Inventory admin preview route', () => {
-    renderAt('/admin/events')
+  it('opens the City Operations admin route for an administrator', () => {
+    renderAt('/admin', 'ADMIN')
+    expect(screen.getByRole('heading', { name: 'City Operations' })).toBeInTheDocument()
+  })
+
+  it('opens the Event Inventory admin route', () => {
+    renderAt('/admin/events', 'ADMIN')
 
     expect(screen.getByRole('heading', { name: 'Event Inventory Studio' })).toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()
   })
 
-  it('navigates from inventory to the publish preview and back', async () => {
+  it('opens Booking Operations with its navigation item active', () => {
+    renderAt('/admin/bookings', 'ADMIN')
+
+    expect(screen.getByRole('heading', { name: 'Booking Operations' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Booking Operations' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('heading', { name: 'Booking records unavailable' })).toBeInTheDocument()
+  })
+
+  it('opens Seat Explorer with its navigation item active', () => {
+    renderAt('/admin/seats', 'ADMIN')
+
+    expect(screen.getByRole('heading', { name: 'Seat Management' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Seat Explorer' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('heading', { name: 'Live seat inventory is unavailable' })).toBeInTheDocument()
+  })
+
+  it('opens Profile & Settings with unverified access data', () => {
+    renderAt('/admin/settings', 'ADMIN')
+
+    expect(screen.getByRole('heading', { name: 'Profile & Studio Settings' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Profile / Settings' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('region', { name: 'Access summary' })).toHaveTextContent('Not verified')
+  })
+
+  it('navigates to Booking Operations from the mobile admin menu', async () => {
     const user = userEvent.setup()
-    renderAt('/admin/events')
+    renderAt('/admin', 'ADMIN')
+
+    await user.click(screen.getByRole('button', { name: 'Open admin menu' }))
+    const mobileNavigation = screen.getByRole('navigation', { name: 'Mobile City Pulse navigation' })
+    await user.click(within(mobileNavigation).getByRole('link', { name: 'Booking Operations' }))
+
+    expect(screen.getByRole('heading', { name: 'Booking Operations' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Mobile City Pulse navigation' })).not.toBeInTheDocument()
+  })
+
+  it('navigates to Seat Explorer from the mobile admin menu', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin', 'ADMIN')
+
+    await user.click(screen.getByRole('button', { name: 'Open admin menu' }))
+    const mobileNavigation = screen.getByRole('navigation', { name: 'Mobile City Pulse navigation' })
+    await user.click(within(mobileNavigation).getByRole('link', { name: 'Seat Explorer' }))
+
+    expect(screen.getByRole('heading', { name: 'Seat Management' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Mobile City Pulse navigation' })).not.toBeInTheDocument()
+  })
+
+  it('navigates to Profile & Settings from the mobile admin menu', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin', 'ADMIN')
+
+    await user.click(screen.getByRole('button', { name: 'Open admin menu' }))
+    const mobileNavigation = screen.getByRole('navigation', { name: 'Mobile City Pulse navigation' })
+    await user.click(within(mobileNavigation).getByRole('link', { name: 'Profile / Settings' }))
+
+    expect(screen.getByRole('heading', { name: 'Profile & Studio Settings' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Mobile City Pulse navigation' })).not.toBeInTheDocument()
+  })
+
+  it('navigates from inventory to publish workspace and back', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/events', 'ADMIN')
 
     await user.click(screen.getAllByRole('link', { name: 'Publish Event' })[0])
 

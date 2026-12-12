@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   ArrowDownRight,
   ArrowRight,
@@ -10,29 +10,65 @@ import {
   Search,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { events } from './data/events'
+import { getApiErrorMessage } from './api/client'
+import { listEvents, searchEvents, type ApiEvent } from './api/events'
 import './App.css'
 
 type PriceFilter = 'ALL' | 'UNDER_50' | '50_TO_100' | 'OVER_100'
 type DateFilter = 'ALL' | 'THIS_WEEK' | 'THIS_MONTH'
 type SortOrder = 'date' | 'price-asc' | 'seats-asc'
+type DiscoveryEvent = {
+  id: string
+  code: string
+  category: string
+  title: string
+  venue: string
+  date: string
+  dateLabel: string
+  time: string
+  price: number
+  seats: number
+  image: string
+  imageAlt: string
+  markerTone: 'blue' | 'coral'
+}
 
-const listedEvents = events.slice(1)
-
-const categories = [
-  { label: 'All Events', value: 'ALL' },
-  { label: 'Music', value: 'Music' },
-  { label: 'Arts', value: 'Arts' },
-  { label: 'Technology', value: 'Technology' },
-  { label: 'Business', value: 'Business' },
-  { label: 'Sports', value: 'Sports' },
-  { label: 'Theatre', value: 'Theatre' },
-] as const
+const imageForCategory: Record<string, string> = {
+  arts: '/assets/images/event_art_pavilion.jpg',
+  music: '/assets/images/featured_symphony.jpg',
+  sports: '/assets/images/event_night_marathon.jpg',
+  technology: '/assets/images/event_tech_summit.jpg',
+  conference: '/assets/images/event_tech_summit.jpg',
+  theatre: '/assets/images/event_theatre_stage.jpg',
+}
 
 const formatPrice = (price: number) => `$${price.toFixed(2)}`
+const titleCase = (value: string) => value.replace(/\b\w/g, (letter) => letter.toUpperCase())
+
+function toDiscoveryEvent(event: ApiEvent): DiscoveryEvent {
+  const date = new Date(event.event_datetime)
+  const category = titleCase(event.category)
+  const image = imageForCategory[event.category.toLowerCase()] ?? '/assets/images/hero_aerial_city.jpg'
+  return {
+    id: event.id,
+    code: event.event_code,
+    category,
+    title: event.name,
+    venue: event.venue,
+    date: event.event_datetime,
+    dateLabel: date.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' }),
+    time: date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }),
+    price: Number(event.ticket_price),
+    seats: event.available_seats,
+    image,
+    imageAlt: `${event.name} at ${event.venue}`,
+    markerTone: event.category.toLowerCase() === 'arts' ? 'coral' : 'blue',
+  }
+}
 
 function App() {
-  const [selectedEventId, setSelectedEventId] = useState(1)
+  const [events, setEvents] = useState<DiscoveryEvent[]>([])
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null)
   const [zoom, setZoom] = useState(1)
   const [activeCategory, setActiveCategory] = useState<string>('ALL')
   const [locationFilter, setLocationFilter] = useState('ALL')
@@ -41,8 +77,57 @@ function App() {
   const [sortOrder, setSortOrder] = useState<SortOrder>('date')
   const [searchInput, setSearchInput] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
+  const [apiError, setApiError] = useState('')
+
+  const loadEvents = useCallback(async (query?: string) => {
+    try {
+      const results = query
+        ? (await Promise.all([
+            searchEvents({ name: query }),
+            searchEvents({ venue: query }),
+            searchEvents({ category: query }),
+          ])).flat()
+        : await listEvents()
+      const uniqueResults = Array.from(new Map(results.map((event) => [event.id, event])).values())
+      const mapped = uniqueResults.map(toDiscoveryEvent)
+      setEvents(mapped)
+      setSelectedEventId((current) => mapped.some((event) => event.id === current) ? current : mapped[0]?.id ?? null)
+    } catch (error) {
+      setApiError(getApiErrorMessage(error, 'Events could not be loaded. Please try again.'))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    listEvents()
+      .then((results) => {
+        if (!active) return
+        const mapped = results.map(toDiscoveryEvent)
+        setEvents(mapped)
+        setSelectedEventId(mapped[0]?.id ?? null)
+      })
+      .catch((error: unknown) => {
+        if (active) setApiError(getApiErrorMessage(error, 'Events could not be loaded. Please try again.'))
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => { active = false }
+  }, [])
 
   const selectedEvent = events.find((event) => event.id === selectedEventId) ?? events[0]
+  const categories = useMemo(
+    () => [...new Set(events.map((event) => event.category))].sort(),
+    [events],
+  )
+  const locations = useMemo(
+    () => [...new Set(events.map((event) => event.venue))].sort(),
+    [events],
+  )
 
   const visibleEvents = useMemo(() => {
     const now = new Date()
@@ -52,12 +137,12 @@ function App() {
     const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1)
     const normalizedSearch = searchTerm.toLocaleLowerCase()
 
-    return listedEvents
+    return events
       .filter((event) => {
         if (activeCategory !== 'ALL' && event.category !== activeCategory) return false
-        if (locationFilter !== 'ALL' && event.location !== locationFilter) return false
+        if (locationFilter !== 'ALL' && event.venue !== locationFilter) return false
         if (normalizedSearch) {
-          const searchable = `${event.title} ${event.venue} ${event.location} ${event.category} ${event.keywords}`.toLocaleLowerCase()
+          const searchable = `${event.title} ${event.venue} ${event.category}`.toLocaleLowerCase()
           if (!searchable.includes(normalizedSearch)) return false
         }
 
@@ -76,18 +161,22 @@ function App() {
         if (sortOrder === 'seats-asc') return first.seats - second.seats
         return new Date(first.date).getTime() - new Date(second.date).getTime()
       })
-  }, [activeCategory, dateFilter, locationFilter, priceFilter, searchTerm, sortOrder])
+  }, [activeCategory, dateFilter, events, locationFilter, priceFilter, searchTerm, sortOrder])
 
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
+  async function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSearchTerm(searchInput.trim())
+    const query = searchInput.trim()
+    setSearchTerm(query)
+    setApiError('')
+    setIsLoading(true)
+    await loadEvents(query || undefined)
   }
 
   function updateZoom(amount: number) {
     setZoom((currentZoom) => Math.min(1.4, Math.max(0.9, Number((currentZoom + amount).toFixed(2)))))
   }
 
-  function selectHotspot(eventId: number) {
+  function selectHotspot(eventId: string) {
     setSelectedEventId(eventId)
     document.getElementById('atlas')?.scrollIntoView({ behavior: 'smooth' })
   }
@@ -139,27 +228,25 @@ function App() {
           </div>
 
           <div className="hero-content page-width">
-            <button className="hero-hotspot hotspot-one" type="button" onClick={() => selectHotspot(1)}>
-              <span className="pulse-dot blue" />
-              <span><b>01 · MUSIC DISTRICT</b><small>Barbican &amp; East · 12 tonight</small></span>
-            </button>
-            <button className="hero-hotspot hotspot-two" type="button" onClick={() => selectHotspot(2)}>
-              <span className="pulse-dot ember" />
-              <span><b>02 · ART QUARTER</b><small>Bankside Turbine · 8 galleries</small></span>
-            </button>
+            {events.slice(0, 4).map((event, index) => (
+              <button
+                className={`hero-hotspot hotspot-${['one', 'two', 'three', 'four'][index]}`}
+                key={event.id}
+                type="button"
+                onClick={() => selectHotspot(event.id)}
+              >
+                <span className={`pulse-dot ${event.markerTone}`} />
+                <span>
+                  <b>{String(index + 1).padStart(2, '0')} · {event.category.toUpperCase()}</b>
+                  <small>{event.title} · {event.venue}</small>
+                </span>
+              </button>
+            ))}
             <div className="hero-statement">
               <h1>DISCOVER</h1>
               <p className="hero-kicker">YOUR CITY HAS MORE STORIES TO TELL.</p>
               <p className="hero-copy">Find the places, experiences and events worth showing up for.</p>
             </div>
-            <button className="hero-hotspot hotspot-three" type="button" onClick={() => selectHotspot(3)}>
-              <span className="pulse-dot coral" />
-              <span><b>03 · CULTURE HUB</b><small>Southbank Riverfront · 6 stages</small></span>
-            </button>
-            <button className="hero-hotspot hotspot-four" type="button" onClick={() => selectHotspot(4)}>
-              <span className="pulse-dot blue" />
-              <span><b>04 · CITY ARENA</b><small>Greenwich Peninsula · 4 major</small></span>
-            </button>
           </div>
 
           <div className="hero-bottom page-width">
@@ -179,16 +266,16 @@ function App() {
             <div className="location-strip">
               <MapPin size={17} aria-hidden="true" />
               <span>LONDON, UNITED KINGDOM</span>
-              <small>6 LIVE MARKERS</small>
+              <small>{events.length} UPCOMING EVENTS</small>
             </div>
 
             <form className="search-form" onSubmit={submitSearch}>
               <label className="search-field">
-                <span className="sr-only">Search events, venues, artists</span>
+                <span className="sr-only">Search events, venues, categories</span>
                 <Search size={18} aria-hidden="true" />
                 <input
                   type="search"
-                  placeholder="Search events, venues, artists..."
+                  placeholder="Search event names, venues, or categories..."
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
                 />
@@ -199,18 +286,19 @@ function App() {
             <div className="coordinate-index">
               <span className="micro-label">ACTIVE COORDINATES</span>
               <div className="coordinate-grid">
-                {events.slice(0, 4).map((event) => (
+                {events.slice(0, 4).map((event, index) => (
                   <button
-                    aria-label={`Coordinate ${String(event.id).padStart(2, '0')}: ${event.category} · ${event.title}`}
+                    aria-label={`Select event ${event.title}`}
                     className={`coordinate-card${selectedEventId === event.id ? ' selected' : ''}`}
                     key={event.id}
                     type="button"
                     onClick={() => setSelectedEventId(event.id)}
                   >
-                    <span>{String(event.id).padStart(2, '0')} · {event.category === 'Technology' ? 'TECH' : event.category.toUpperCase()}</span>
+                    <span>{String(index + 1).padStart(2, '0')} · {event.category.toUpperCase()}</span>
                     <strong>{event.title}</strong>
                   </button>
                 ))}
+                {events.length === 0 && <p>No upcoming events are currently listed.</p>}
               </div>
             </div>
           </div>
@@ -221,7 +309,7 @@ function App() {
                 className="map-canvas"
                 style={{ transform: `scale(${zoom})` }}
               >
-                <svg viewBox="0 0 800 540" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Interactive London event atlas map">
+                <svg viewBox="0 0 800 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                   <rect width="800" height="540" fill="#10131d" />
                   <g className="map-grid">
                     <path d="M0 90h800M0 180h800M0 270h800M0 360h800M0 450h800M120 0v540M240 0v540M360 0v540M480 0v540M600 0v540M720 0v540" />
@@ -234,29 +322,8 @@ function App() {
                   <g className="map-routes">
                     <path d="m410 150 60 160-160-15-90-100m190-45 180 35m-180 125 190 85" />
                   </g>
-                  <g className="district-labels">
-                    <text x="155" y="135">SOHO &amp; WEST END</text>
-                    <text x="385" y="110">BARBICAN</text>
-                    <text x="560" y="145">SHOREDITCH</text>
-                    <text x="275" y="365">SOUTHBANK</text>
-                    <text x="455" y="360">BANKSIDE</text>
-                    <text x="615" y="445">GREENWICH</text>
-                  </g>
                 </svg>
-
-                {events.map((event) => (
-                  <button
-                    aria-label={`Event ${String(event.id).padStart(2, '0')}: ${event.title}`}
-                    aria-pressed={selectedEventId === event.id}
-                    className={`map-marker ${event.markerTone}${selectedEventId === event.id ? ' active' : ''}`}
-                    key={event.id}
-                    onClick={() => setSelectedEventId(event.id)}
-                    style={{ top: event.markerPosition.top, left: event.markerPosition.left }}
-                    type="button"
-                  >
-                    {String(event.id).padStart(2, '0')}
-                  </button>
-                ))}
+                <div className="map-unavailable-note">ILLUSTRATIVE ATLAS · VENUE COORDINATES NOT AVAILABLE</div>
               </div>
 
               <div className="map-zoom-readout">
@@ -268,19 +335,26 @@ function App() {
                 <button aria-label="Reset map view" type="button" onClick={() => setZoom(1)}><LocateFixed size={17} /></button>
               </div>
 
-              <article className="selected-event-preview" aria-label="Selected event preview">
-                <div className="preview-topline">
-                  <span>{String(selectedEvent.id).padStart(2, '0')} · {selectedEvent.code}</span>
-                  <b>{selectedEvent.category}</b>
-                </div>
-                <h3>{selectedEvent.title}</h3>
-                <p>{selectedEvent.venue} · {selectedEvent.dateLabel}, {selectedEvent.time}</p>
-                <div className="preview-bottom">
-                  <div><strong>{formatPrice(selectedEvent.price)}</strong><small>{selectedEvent.seats} seats left</small></div>
-                  <Link className="button button-primary button-small" to={`/events/${selectedEvent.id}`}>Explore Event <ArrowRight size={15} /></Link>
-                </div>
-              </article>
-              <span className="map-attribution">© OpenStreetMap contributors · Eventra Atlas</span>
+              {selectedEvent ? (
+                <article className="selected-event-preview" aria-label="Selected event preview">
+                  <div className="preview-topline">
+                    <span>{selectedEvent.code}</span>
+                    <b>{selectedEvent.category}</b>
+                  </div>
+                  <h3>{selectedEvent.title}</h3>
+                  <p>{selectedEvent.venue} · {selectedEvent.dateLabel}, {selectedEvent.time}</p>
+                  <div className="preview-bottom">
+                    <div><strong>{formatPrice(selectedEvent.price)}</strong><small>{selectedEvent.seats} seats available</small></div>
+                    <Link className="button button-primary button-small" to={`/events/${selectedEvent.id}`}>Explore Event <ArrowRight size={15} /></Link>
+                  </div>
+                </article>
+              ) : (
+                <article className="selected-event-preview" aria-label="Selected event preview">
+                  <h3>Event details unavailable</h3>
+                  <p>Upcoming events from the Eventra API will appear here.</p>
+                </article>
+              )}
+              <span className="map-attribution">Illustrative atlas view · venue coordinates not available</span>
             </div>
           </div>
         </section>
@@ -291,7 +365,7 @@ function App() {
             <span className="micro-label">SELECT A DISCIPLINE TO FILTER</span>
           </div>
           <div className="category-tabs" role="tablist" aria-label="The Culture Index">
-            {categories.map((category, index) => {
+            {[{ label: 'All Events', value: 'ALL' }, ...categories.map((value) => ({ label: value, value }))].map((category, index) => {
               const isSelected = activeCategory === category.value
               return (
                 <button
@@ -311,27 +385,32 @@ function App() {
           </div>
         </section>
 
-        <section className="featured-section page-width" id="featured">
-          <article className="featured-card">
-            <div className="featured-image">
-              <img src="/assets/images/featured_symphony.jpg" alt={events[0].imageAlt} />
-              <span className="featured-stamp">FEATURED DISCOVERY · EVT-2026-014</span>
-            </div>
-            <div className="featured-content">
-              <div className="featured-meta"><span>MUSIC · ORCHESTRAL</span><b>18 SEATS LEFT</b></div>
-              <h2>Nocturne Symphony: <em>Glass &amp; Brass</em></h2>
-              <p>A late-night spatial performance pairing contemporary minimalist strings with architectural brass lighting inside Barbican's main brutalist hall.</p>
-              <div className="featured-details">
-                <div><span>DATE &amp; TIME</span><b>Sat 18 Oct · 20:00</b></div>
-                <div><span>VENUE &amp; LOCATION</span><b>Barbican Hall, London</b></div>
+        {selectedEvent && (
+          <section className="featured-section page-width" id="featured">
+            <article className="featured-card">
+              <div className="featured-image">
+                <img src={selectedEvent.image} alt={selectedEvent.imageAlt} />
+                <span className="featured-stamp">EVENTRA DISCOVERY · {selectedEvent.code}</span>
               </div>
-              <div className="featured-action">
-                <div><span>STARTING PRICE</span><strong>$85.00</strong></div>
-                <a className="button button-primary" href="#listings">Explore Event <ArrowRight size={17} /></a>
+              <div className="featured-content">
+                <div className="featured-meta">
+                  <span>{selectedEvent.category.toUpperCase()}</span>
+                  <b>{selectedEvent.seats} SEATS AVAILABLE</b>
+                </div>
+                <h2>{selectedEvent.title}</h2>
+                <p>Discover this upcoming Eventra experience and its live ticket availability.</p>
+                <div className="featured-details">
+                  <div><span>DATE &amp; TIME</span><b>{selectedEvent.dateLabel} · {selectedEvent.time}</b></div>
+                  <div><span>VENUE</span><b>{selectedEvent.venue}</b></div>
+                </div>
+                <div className="featured-action">
+                  <div><span>TICKET PRICE</span><strong>{formatPrice(selectedEvent.price)}</strong></div>
+                  <Link className="button button-primary" to={`/events/${selectedEvent.id}`}>Explore Event <ArrowRight size={17} /></Link>
+                </div>
               </div>
-            </div>
-          </article>
-        </section>
+            </article>
+          </section>
+        )}
 
         <section className="listings-section page-width" id="listings">
           <div className="listings-header">
@@ -343,13 +422,8 @@ function App() {
               <label>
                 <span className="sr-only">Filter by location</span>
                 <select value={locationFilter} onChange={(event) => setLocationFilter(event.target.value)}>
-                  <option value="ALL">All London Districts</option>
-                  <option value="Barbican">Barbican</option>
-                  <option value="Bankside">Bankside</option>
-                  <option value="Southbank">Southbank</option>
-                  <option value="Soho">Soho</option>
-                  <option value="Shoreditch">Shoreditch</option>
-                  <option value="Greenwich">Greenwich</option>
+                  <option value="ALL">All Venues</option>
+                  {locations.map((location) => <option value={location} key={location}>{location}</option>)}
                 </select>
               </label>
               <label>
@@ -374,13 +448,32 @@ function App() {
                 <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value as SortOrder)}>
                   <option value="date">Sort: Soonest</option>
                   <option value="price-asc">Sort: Price Low–High</option>
-                  <option value="seats-asc">Sort: Fewest Seats</option>
+                  <option value="seats-asc">Sort: Most Available Seats</option>
                 </select>
               </label>
             </div>
           </div>
 
-          {visibleEvents.length > 0 ? (
+          {apiError && (
+            <div className="empty-results" role="alert">
+              <h3>Events could not be loaded.</h3>
+              <p>{apiError}</p>
+              <button
+                className="text-button"
+                type="button"
+                onClick={() => {
+                  setApiError('')
+                  setIsLoading(true)
+                  void loadEvents(searchTerm || undefined)
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {isLoading ? (
+            <div className="empty-results" role="status">Loading upcoming events…</div>
+          ) : !apiError && visibleEvents.length > 0 ? (
             <div className="events-grid">
               {visibleEvents.map((event, index) => (
                 <article className={`event-card${index === 0 && activeCategory === 'ALL' && !searchTerm && locationFilter === 'ALL' ? ' event-card-wide' : ''}`} key={event.id}>
@@ -389,10 +482,10 @@ function App() {
                     <span>{event.category}</span>
                   </div>
                   <div className="event-info">
-                    <div className="event-code-row"><span>{event.code}</span><b className={event.seats <= 12 ? 'limited-seats' : ''}>{event.seats} SEATS LEFT</b></div>
+                    <div className="event-code-row"><span>{event.code}</span><b className={event.seats <= 12 ? 'limited-seats' : ''}>{event.seats} SEATS AVAILABLE</b></div>
                     <span className="event-date">{event.dateLabel.toUpperCase()} · {event.time}</span>
                     <h3>{event.title}</h3>
-                    <p>{event.venue} · {event.location}, London</p>
+                    <p>{event.venue}</p>
                     <div className="event-card-footer">
                       <strong>{formatPrice(event.price)}</strong>
                       <Link to={`/events/${event.id}`}>View Event <ArrowRight size={14} /></Link>
@@ -401,11 +494,15 @@ function App() {
                 </article>
               ))}
             </div>
-          ) : (
+          ) : !apiError ? (
             <div className="empty-results">
               <Search size={22} />
-              <h3>No events match those filters.</h3>
-              <p>Try a different search or clear one of your filters.</p>
+              <h3>{events.length === 0 && !searchTerm ? 'No upcoming events yet.' : 'No events match those filters.'}</h3>
+              <p>
+                {events.length === 0 && !searchTerm
+                  ? 'Newly published events will appear here.'
+                  : 'Try a different search or clear one of your filters.'}
+              </p>
               <button
                 className="text-button"
                 type="button"
@@ -417,12 +514,15 @@ function App() {
                   setSearchInput('')
                   setSearchTerm('')
                   setSortOrder('date')
+                  setApiError('')
+                  setIsLoading(true)
+                  void loadEvents()
                 }}
               >
                 Clear filters
               </button>
             </div>
-          )}
+          ) : null}
         </section>
       </main>
 

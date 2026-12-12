@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,32 +9,73 @@ import {
   Minus,
   Plus,
 } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
-import { getEventById, type EventItem } from './data/events'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { createBooking } from './api/bookings'
+import { getApiErrorMessage } from './api/client'
+import { getEvent, type ApiEvent } from './api/events'
+import { useAuth } from './auth/useAuth'
 import './App.css'
 import './EventDetail.css'
 
+const imageForCategory: Record<string, string> = {
+  arts: '/assets/images/event_art_pavilion.jpg',
+  music: '/assets/images/featured_symphony.jpg',
+  sports: '/assets/images/event_night_marathon.jpg',
+  technology: '/assets/images/event_tech_summit.jpg',
+  conference: '/assets/images/event_tech_summit.jpg',
+  theatre: '/assets/images/event_theatre_stage.jpg',
+}
+
+function formatPrice(value: string) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(value))
+}
+
 function EventDetail() {
   const { eventId } = useParams()
-  const event = eventId ? getEventById(eventId) : undefined
+  const [event, setEvent] = useState<ApiEvent | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
-    document.title = event
-      ? `${event.detailTitle ?? event.title} — EVENTRA`
-      : 'Event not found — EVENTRA'
-
-    return () => {
-      document.title = 'EVENTRA — Find your somewhere.'
+    let active = true
+    async function loadEvent() {
+      if (!eventId) {
+        setLoadError('Event not found.')
+        setIsLoading(false)
+        return
+      }
+      setIsLoading(true)
+      setLoadError('')
+      try {
+        const result = await getEvent(eventId)
+        if (active) setEvent(result)
+      } catch (error) {
+        if (active) setLoadError(getApiErrorMessage(error, 'Event details could not be loaded.'))
+      } finally {
+        if (active) setIsLoading(false)
+      }
     }
+
+    void loadEvent()
+    return () => { active = false }
+  }, [eventId])
+
+  useEffect(() => {
+    document.title = event ? `${event.name} — EVENTRA` : 'Event details — EVENTRA'
+    return () => { document.title = 'EVENTRA — Find your somewhere.' }
   }, [event])
+
+  if (isLoading) {
+    return <main className="detail-not-found"><p role="status">Loading event details…</p></main>
+  }
 
   if (!event) {
     return (
       <div className="eventra detail-not-found">
         <main className="detail-not-found-content">
           <span className="detail-eyebrow">EVENTRA ATLAS</span>
-          <h1>Event not found.</h1>
-          <p>This event is not in the available event catalogue.</p>
+          <h1>{loadError === 'This event is no longer available.' || !eventId ? 'Event not found.' : 'Event unavailable.'}</h1>
+          <p role="alert">{loadError || 'This event is not available in the event catalogue.'}</p>
           <Link className="detail-back-link" to="/#atlas">
             <ArrowLeft size={16} /> Back to Eventra Atlas
           </Link>
@@ -46,75 +87,82 @@ function EventDetail() {
   return <EventBookingPage event={event} key={event.id} />
 }
 
-interface EventBookingPageProps {
-  event: EventItem
-}
-
-function EventBookingPage({ event }: EventBookingPageProps) {
-  const initialQuantity = event.seats > 0 ? Math.min(2, event.seats) : 0
-  const [availableSeats, setAvailableSeats] = useState(event.seats)
-  const [quantity, setQuantity] = useState(initialQuantity)
-  const [quantityInput, setQuantityInput] = useState(String(initialQuantity))
+function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
+  const [event, setEvent] = useState(initialEvent)
+  const [quantity, setQuantity] = useState(1)
+  const [quantityInput, setQuantityInput] = useState('1')
   const [quantityError, setQuantityError] = useState('')
+  const [requestError, setRequestError] = useState('')
+  const [isBooking, setIsBooking] = useState(false)
   const [confirmation, setConfirmation] = useState('')
-  const total = quantity * event.price
+  const { session } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const date = new Date(event.event_datetime)
+  const availableSeats = event.available_seats
+  const price = Number(event.ticket_price)
+  const total = quantity * price
   const soldOut = availableSeats === 0
-  const parsedInputQuantity = Number(quantityInput)
-  const canBook =
-    !soldOut &&
-    !quantityError &&
-    quantity > 0 &&
-    quantity <= availableSeats &&
-    quantityInput === String(quantity)
+  const customerAccess = session?.role === 'CUSTOMER'
+  const image = imageForCategory[event.category.toLowerCase()] ?? '/assets/images/hero_aerial_city.jpg'
+  const canBook = customerAccess && !soldOut && !quantityError && quantity > 0 && quantity <= availableSeats
 
-  function setValidQuantity(nextQuantity: number) {
-    setQuantity(nextQuantity)
-    setQuantityInput(String(nextQuantity))
-    setQuantityError('')
-  }
-
-  function updateQuantity(eventChange: ChangeEvent<HTMLInputElement>) {
-    const rawValue = eventChange.target.value
-    setQuantityInput(rawValue)
+  function updateQuantity(value: string) {
+    setQuantityInput(value)
     setConfirmation('')
-
-    if (rawValue.trim() === '' || !Number.isInteger(Number(rawValue)) || Number(rawValue) < 1) {
+    setRequestError('')
+    const parsed = Number(value)
+    if (!Number.isInteger(parsed) || parsed < 1) {
       setQuantityError('Quantity must be a whole number of at least 1.')
       return
     }
-
-    const nextQuantity = Number(rawValue)
-    if (nextQuantity > availableSeats) {
-      setQuantityError(`Only ${availableSeats} seats remaining for this event.`)
+    if (parsed > availableSeats) {
+      setQuantityError(`Only ${availableSeats} seats are available for this event.`)
       return
     }
-
-    setQuantity(nextQuantity)
+    setQuantity(parsed)
     setQuantityError('')
   }
 
   function adjustQuantity(amount: number) {
-    const baseQuantity = Number.isInteger(parsedInputQuantity) ? parsedInputQuantity : quantity
-    const nextQuantity = Math.min(availableSeats, Math.max(1, baseQuantity + amount))
-    setConfirmation('')
-    setValidQuantity(nextQuantity)
+    const base = Number.isInteger(Number(quantityInput)) ? Number(quantityInput) : quantity
+    const next = Math.min(availableSeats, Math.max(1, base + amount))
+    updateQuantity(String(next))
   }
 
-  function bookDemoTickets() {
-    if (!canBook) return
-
-    const bookedQuantity = quantity
-    const remainingSeats = availableSeats - bookedQuantity
-    setAvailableSeats(remainingSeats)
-    setConfirmation(
-      `Demo booking recorded for ${bookedQuantity} ticket${bookedQuantity === 1 ? '' : 's'} to ${event.title}. No real reservation was created.`,
-    )
-
-    if (remainingSeats === 0) {
-      setQuantityInput('0')
-    } else if (quantity > remainingSeats) {
-      setValidQuantity(remainingSeats)
+  async function submitBooking(eventSubmit: FormEvent<HTMLFormElement>) {
+    eventSubmit.preventDefault()
+    setRequestError('')
+    if (!session) {
+      navigate('/sign-in', { state: { from: { pathname: location.pathname } } })
+      return
     }
+    if (!customerAccess || !canBook) return
+
+    setIsBooking(true)
+    try {
+      const booking = await createBooking(event.id, quantity)
+      setConfirmation(
+        `Booking confirmed for ${booking.tickets} ticket${booking.tickets === 1 ? '' : 's'}. Total: ${formatPrice(booking.total_price)}.`,
+      )
+      try {
+        const refreshed = await getEvent(event.id)
+        setEvent(refreshed)
+        setQuantity((current) => Math.min(current, refreshed.available_seats))
+        setQuantityInput(String(Math.min(quantity, refreshed.available_seats)))
+      } catch {
+        setRequestError('Booking confirmed, but availability could not be refreshed. Reload the page to see current seats.')
+      }
+    } catch (error) {
+      setRequestError(getApiErrorMessage(error, 'Booking could not be completed. Please try again.'))
+    } finally {
+      setIsBooking(false)
+    }
+  }
+
+  function onQuantityStep(amount: number) {
+    if (availableSeats === 0) return
+    adjustQuantity(amount)
   }
 
   return (
@@ -129,15 +177,13 @@ function EventBookingPage({ event }: EventBookingPageProps) {
             </svg>
             <span>EVENTRA</span>
           </Link>
-
           <nav className="primary-nav" aria-label="Primary navigation">
             <Link className="active" to="/#atlas">Discover</Link>
             <Link to="/my-bookings">My Bookings</Link>
             <Link to="/profile">Profile</Link>
           </nav>
-
           <div className="nav-actions">
-            <Link className="sign-in-link" to="/sign-in">Sign In</Link>
+            <Link className="sign-in-link" to="/sign-in">{session ? 'Account' : 'Sign In'}</Link>
             <Link className="button button-light button-small" to="/#atlas">Explore Atlas</Link>
           </div>
         </div>
@@ -150,82 +196,62 @@ function EventBookingPage({ event }: EventBookingPageProps) {
             <span>Back to Eventra Atlas</span>
           </Link>
           <div className="detail-context-meta">
-            <span>{event.id === 1 ? 'MUSIC · ORCHESTRAL' : event.category.toUpperCase()}</span>
-            <span>{event.code}</span>
+            <span>{event.category.toUpperCase()}</span>
+            <span>{event.event_code}</span>
           </div>
         </div>
 
         <div className="detail-layout">
           <div className="detail-editorial">
             <div className="detail-hero-image">
-              <img src={event.image} alt={event.imageAlt} />
-              <span className="detail-image-caption">
-                {String(event.id).padStart(2, '0')} · {event.category.toUpperCase()} · {event.location.toUpperCase()}
-                {event.id === 1 ? ' · 51.5202° N, 0.0938° W' : ''}
-              </span>
+              <img src={image} alt={`${event.name} at ${event.venue}`} />
+              <span className="detail-image-caption">{event.event_code} · {event.category.toUpperCase()}</span>
             </div>
-
             <section className="detail-overview">
-              <h1>
-                {event.id === 1 ? (
-                  <>Nocturne Symphony: <em>Glass &amp; Brass</em></>
-                ) : (
-                  event.detailTitle ?? event.title
-                )}
-              </h1>
-
+              <h1>{event.name}</h1>
               <div className="detail-key-facts">
                 <div className="detail-fact">
                   <CalendarDays size={19} aria-hidden="true" />
                   <div>
                     <span>DATE &amp; TIME</span>
-                    <strong>{event.detailDateLabel}</strong>
-                    {event.doorsAndDuration && <small>{event.doorsAndDuration}</small>}
+                    <strong>{date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</strong>
                   </div>
                 </div>
                 <div className="detail-fact">
                   <MapPin size={20} aria-hidden="true" />
                   <div>
-                    <span>VENUE &amp; ADDRESS</span>
+                    <span>VENUE</span>
                     <strong>{event.venue}</strong>
-                    <small>{event.venueAddress ?? `${event.location}, London`}</small>
                   </div>
                 </div>
               </div>
             </section>
-
-            {event.description && (
-              <section className="detail-description">
-                <h2>About the experience</h2>
-                {event.description.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-              </section>
-            )}
-
+            <section className="detail-description">
+              <h2>About the experience</h2>
+              <p>Event details are provided by the event organizer. Check the date, venue, ticket price, and availability before booking.</p>
+            </section>
             <section className="detail-atlas-card">
               <div>
-                <span>DISTRICT ATLAS · {event.location.toUpperCase()}</span>
-                {event.atlasNote && <p>{event.atlasNote}</p>}
+                <span>EVENTRA ATLAS · {event.category.toUpperCase()}</span>
+                <p>Explore current events and live ticket availability.</p>
               </div>
-              <Link to="/#atlas">
-                View on Atlas <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
+              <Link to="/#atlas">View Atlas <ArrowUpRight size={15} aria-hidden="true" /></Link>
             </section>
           </div>
 
           <aside className="booking-sidebar" aria-label="Ticket booking">
-            <div className="booking-card">
+            <form className="booking-card" onSubmit={submitBooking}>
               <div className="booking-price-header">
                 <div>
                   <span>STANDARD ADMISSION</span>
-                  <strong className="ticket-unit-price">${event.price.toFixed(2)}</strong>
+                  <strong className="ticket-unit-price">{formatPrice(event.ticket_price)}</strong>
                   <small>/ ticket</small>
                 </div>
                 <span className={`availability-badge${soldOut ? ' sold-out' : ''}`} aria-live="polite">
                   <i />
-                  {soldOut ? 'SOLD OUT' : `${availableSeats} SEATS LEFT`}
+                  {soldOut ? 'SOLD OUT' : `${availableSeats} SEATS AVAILABLE`}
                 </span>
               </div>
-
               <div className="quantity-section">
                 <div className="quantity-label-row">
                   <label htmlFor="ticket-quantity">TICKET QUANTITY</label>
@@ -234,8 +260,8 @@ function EventBookingPage({ event }: EventBookingPageProps) {
                 <div className={`quantity-control${quantityError ? ' has-error' : ''}`}>
                   <button
                     aria-label="Decrease ticket quantity"
-                    disabled={soldOut || (Number.isInteger(parsedInputQuantity) && parsedInputQuantity <= 1)}
-                    onClick={() => adjustQuantity(-1)}
+                    disabled={soldOut || quantity <= 1}
+                    onClick={() => onQuantityStep(-1)}
                     type="button"
                   >
                     <Minus size={17} aria-hidden="true" />
@@ -247,15 +273,15 @@ function EventBookingPage({ event }: EventBookingPageProps) {
                     id="ticket-quantity"
                     max={availableSeats}
                     min={1}
-                    onChange={updateQuantity}
+                    onChange={(change) => updateQuantity(change.target.value)}
                     step={1}
                     type="number"
                     value={quantityInput}
                   />
                   <button
                     aria-label="Increase ticket quantity"
-                    disabled={soldOut || (Number.isInteger(parsedInputQuantity) && parsedInputQuantity >= availableSeats)}
-                    onClick={() => adjustQuantity(1)}
+                    disabled={soldOut || quantity >= availableSeats}
+                    onClick={() => onQuantityStep(1)}
                     type="button"
                   >
                     <Plus size={17} aria-hidden="true" />
@@ -263,48 +289,45 @@ function EventBookingPage({ event }: EventBookingPageProps) {
                 </div>
                 {quantityError && <p className="quantity-error" role="alert">{quantityError}</p>}
               </div>
-
               <div className="booking-summary" aria-live="polite">
                 <span className="booking-summary-title">BOOKING SUMMARY</span>
                 <div className="summary-row">
-                  <span>{quantity} × Standard Admission (${event.price.toFixed(2)})</span>
-                  <strong>${total.toFixed(2)}</strong>
-                </div>
-                <div className="summary-row">
-                  <span>Booking Fee</span>
-                  <strong>$0.00</strong>
+                  <span>{quantity} × Standard Admission ({formatPrice(event.ticket_price)})</span>
+                  <strong>{formatPrice(String(total))}</strong>
                 </div>
                 <div className="summary-total">
                   <span>TOTAL</span>
-                  <strong>${total.toFixed(2)}</strong>
+                  <strong>{formatPrice(String(total))}</strong>
                 </div>
               </div>
-
               <button
                 className="button button-primary book-tickets-button"
-                disabled={!canBook}
-                onClick={bookDemoTickets}
-                type="button"
+                disabled={isBooking || soldOut || Boolean(quantityError) || (Boolean(session) && !customerAccess)}
+                type="submit"
               >
-                {soldOut ? 'Sold Out' : `Book Tickets · $${total.toFixed(2)}`}
-                {!soldOut && <ArrowRight size={17} aria-hidden="true" />}
+                {isBooking
+                  ? 'Booking…'
+                  : soldOut
+                    ? 'Sold Out'
+                    : session && !customerAccess
+                      ? 'Customer Account Required'
+                      : !customerAccess
+                        ? `Sign In to Book · ${formatPrice(String(total))}`
+                        : `Book Tickets · ${formatPrice(String(total))}`}
+                {!soldOut && !isBooking && <ArrowRight size={17} aria-hidden="true" />}
               </button>
-
-              <p className="booking-demo-notice">
-                FRONTEND DEMO · NO REAL BOOKING IS CREATED OR SAVED.
-              </p>
-
+              {!session && <p className="booking-demo-notice">SIGN IN WITH A CUSTOMER ACCOUNT TO RESERVE TICKETS.</p>}
+              {session?.role === 'ADMIN' && <p className="booking-demo-notice">Ticket booking is available to customer accounts.</p>}
+              {requestError && <p className="quantity-error" role="alert">{requestError}</p>}
               {confirmation && (
                 <div className="booking-confirmation" role="status">
-                  <div><CheckCircle2 size={18} aria-hidden="true" /> DEMO BOOKING CONFIRMED</div>
+                  <div><CheckCircle2 size={18} aria-hidden="true" /> BOOKING CONFIRMED</div>
                   <p>{confirmation}</p>
+                  <Link to="/my-bookings">View My Bookings</Link>
                 </div>
               )}
-
-              <p className="cancellation-note">
-                CANCELLATION ELIGIBLE BEFORE EVENT START · INSTANT CONFIRMATION
-              </p>
-            </div>
+              <p className="cancellation-note">CANCELLATION AVAILABLE BEFORE EVENT START</p>
+            </form>
           </aside>
         </div>
       </main>

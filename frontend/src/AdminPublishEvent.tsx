@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { events, type EventCategory } from './data/events'
+import { createEvent, type EventWritePayload } from './api/events'
+import { getApiErrorMessage } from './api/client'
 import AdminLayout from './AdminLayout'
+
+type EventCategory = 'Music' | 'Arts' | 'Technology' | 'Theatre' | 'Sports'
 
 interface PublishDraft {
   title: string
@@ -76,8 +79,6 @@ function validateDraft(draft: PublishDraft): PublishErrors {
   if (!draft.title.trim()) errors.title = 'Enter an event title.'
   if (!code) {
     errors.code = 'Enter a unique event code.'
-  } else if (events.some((event) => event.code.toUpperCase() === code)) {
-    errors.code = `Event code ${code} already exists. Enter a unique event code.`
   }
   if (!draft.category) errors.category = 'Select a category.'
   if (!draft.image) errors.image = 'Select editorial photography.'
@@ -125,6 +126,8 @@ function AdminPublishEvent() {
   const [draft, setDraft] = useState<PublishDraft>(emptyDraft)
   const [errors, setErrors] = useState<PublishErrors>({})
   const [feedback, setFeedback] = useState('')
+  const [apiError, setApiError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const selectedImage = imageOptions.find((image) => image.value === draft.image)
 
   function updateField<Field extends PublishField>(field: Field, value: PublishDraft[Field]) {
@@ -137,23 +140,41 @@ function AdminPublishEvent() {
     setFeedback('')
   }
 
-  function previewPublish(event: FormEvent<HTMLFormElement>) {
+  async function submitPublish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const validationErrors = validateDraft(draft)
     setErrors(validationErrors)
+    setApiError('')
 
     if (Object.keys(validationErrors).length > 0) {
       setFeedback('')
       return
     }
 
-    setFeedback(
-      `The event details for "${draft.title.trim()}" are valid for preview. No event has been published or saved.`,
-    )
+    const payload: EventWritePayload = {
+      event_code: draft.code.trim().toUpperCase(),
+      name: draft.title.trim(),
+      venue: draft.venue.trim(),
+      category: draft.category,
+      event_datetime: new Date(`${draft.date}T${draft.startTime}`).toISOString(),
+      ticket_price: draft.price,
+      available_seats: Number(draft.capacity),
+    }
+
+    setIsSubmitting(true)
+    try {
+      const created = await createEvent(payload)
+      setFeedback(`${created.event_code} was published to Eventra.`)
+    } catch (error) {
+      setApiError(getApiErrorMessage(error, 'The event could not be published.'))
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   function previewDraft() {
     setErrors({})
+    setApiError('')
     setFeedback('Draft preview only. No draft or event has been saved; these values remain in this page only.')
   }
 
@@ -177,9 +198,10 @@ function AdminPublishEvent() {
           <Link to="/admin/events">View Inventory</Link>
         </div>
       )}
+      {apiError && <div className="admin-notice admin-publish-feedback" role="alert">{apiError}</div>}
 
       <div className="admin-publish-grid">
-        <form className="admin-publish-form" noValidate onSubmit={previewPublish}>
+        <form className="admin-publish-form" noValidate onSubmit={submitPublish}>
           <section className="admin-publish-section" aria-labelledby="publish-identity-heading">
             <div className="admin-publish-section-heading">
               <h2 id="publish-identity-heading">01 · Event Identity</h2>
@@ -411,8 +433,8 @@ function AdminPublishEvent() {
               <button className="admin-publish-draft-button" type="button" onClick={previewDraft}>
                 Save as Draft
               </button>
-              <button className="admin-publish-submit-button" type="submit">
-                Publish to City Atlas
+              <button className="admin-publish-submit-button" type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Publishing…' : 'Publish to City Atlas'}
               </button>
             </div>
           </section>
@@ -421,7 +443,7 @@ function AdminPublishEvent() {
         <aside className="admin-publish-preview-column" aria-label="Local event preview">
           <div className="admin-publish-preview-heading">
             <span>Local Atlas Preview</span>
-            <span>Customer View · Not Published</span>
+            <span>Local form preview · not published</span>
           </div>
           <article className="admin-publish-preview-card">
             <div className="admin-publish-preview-image">
@@ -461,7 +483,11 @@ function AdminPublishEvent() {
                   <strong>{formatPrice(draft.price)}</strong>
                 </div>
               </div>
-              <p className="admin-publish-preview-disclaimer">Local form preview only. This event is not in the catalog.</p>
+              <p className="admin-publish-preview-disclaimer">This local preview does not represent backend-stored editorial details.</p>
+              <p className="admin-publish-preview-disclaimer">
+                Only code, title, category, venue, start time, price, and available seats are sent to the API.
+                Image, description, address, and end time remain local preview fields.
+              </p>
             </div>
           </article>
         </aside>

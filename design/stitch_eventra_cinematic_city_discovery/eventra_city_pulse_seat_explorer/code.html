@@ -1,0 +1,772 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seat Explorer — EVENTRA CITY PULSE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#10131D',
+        'deep-blue': '#192B50',
+        'electric-blue': '#315BDB',
+        'signal-red': '#F04438',
+        'ember-orange': '#FF713D',
+        'soft-white': '#F2F0EB',
+        'surface': '#10131D',
+        'surface-container-low': '#181B26',
+        'surface-container': '#192B50',
+        'surface-container-high': '#1E2F55',
+        'surface-container-highest': '#2D303B',
+        'on-surface': '#F2F0EB',
+        'on-surface-variant': '#A9AAB8',
+        'primary': '#315BDB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#002780',
+        'on-primary-container': '#DCE1FF',
+        'secondary': '#192B50',
+        'on-secondary': '#F2F0EB',
+        'accent': '#FF713D',
+        'on-accent': '#10131D',
+        'error': '#F04438',
+        'on-error': '#10131D',
+        'outline': '#444652',
+        'outline-variant': '#2D303B',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '96px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"DM Serif Display"', 'sans-serif'],
+        'headline': ['"DM Serif Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['88px', { lineHeight: '92px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.96px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '450ms',
+        'hero-reveal': '900ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-reveal': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'hero-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- CITY PULSE ADMIN SIDEBAR (Desktop) -->
+    <aside aria-label="City Pulse Navigation" class="hidden lg:flex lg:flex-col w-60 shrink-0 bg-surface-container-low border-r border-outline-variant min-h-[1024px] justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="h-16 px-gutter-lg flex items-center justify-between border-b border-outline-variant">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.25"></circle>
+              <path d="M12 2.5V6.5M12 17.5V21.5M2.5 12H6.5M17.5 12H21.5" stroke="currentColor" stroke-width="1.25"></path>
+              <circle cx="12" cy="12" r="2.5" fill="#F04438"></circle>
+            </svg>
+            <div class="flex flex-col">
+              <span class="font-display text-title-md tracking-wider uppercase leading-none">EVENTRA</span>
+              <span class="font-label text-label-sm text-accent uppercase tracking-widest">CITY PULSE</span>
+            </div>
+          </a>
+        </div>
+
+        <nav class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">radar</span>
+            <span>City Operations</span>
+          </a>
+          <a href="../admin-event-management/AdminEventManagement.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">layers</span>
+            <span>Event Inventory</span>
+          </a>
+          <a href="../admin-create-event/AdminCreateEvent.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_square</span>
+            <span>Publish Event</span>
+          </a>
+          <a href="../admin-bookings/AdminBookings.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">confirmation_number</span>
+            <span>Booking Operations</span>
+          </a>
+          <a href="AdminSeats.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm bg-surface-container text-on-surface border-l-2 border-primary rounded-sm font-body text-label-lg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            <span>Seat Explorer</span>
+          </a>
+          <a href="../admin-profile/AdminProfile.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span>Profile / Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="px-gutter-sm">
+          <span class="font-label text-label-sm text-on-surface-variant uppercase block">PROVISIONED ROLE</span>
+          <span class="font-body text-body-md text-on-surface">System Administrator</span>
+        </div>
+        <a href="../homepage-discovery/HomepageDiscovery.html" class="flex items-center justify-between px-gutter-sm py-gutter-xs text-on-primary-container hover:text-on-surface font-label text-label-sm uppercase transition-colors duration-state-change">
+          <span>Public Atlas</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">north_east</span>
+        </a>
+        <a href="../customer-login/CustomerLogin.html" onclick="try{sessionStorage.removeItem(&#39;eventra_demo_session&#39;);}catch(_){}" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs text-on-surface-variant hover:text-error font-body text-body-md transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- MAIN SEAT EXPLORER WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP STUDIO BAR -->
+      <header class="sticky top-0 z-30 h-16 bg-surface border-b border-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="mobile-menu-btn" type="button" aria-label="Open admin menu" class="lg:hidden text-on-surface p-1 border border-outline-variant rounded-sm">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+          <div class="flex items-baseline gap-gutter-md min-w-0">
+            <h1 class="font-headline text-headline-md text-on-surface truncate">Seat Management</h1>
+            <span class="hidden sm:inline font-body text-body-md text-on-surface-variant truncate">Manage seating availability for your events.</span>
+          </div>
+        </div>
+
+        <span class="font-label text-label-sm text-accent uppercase shrink-0">ADMIN ONLY</span>
+      </header>
+
+      <!-- MOBILE NAV DRAWER -->
+      <div id="mobile-drawer" class="hidden lg:hidden bg-surface-container-low border-b border-outline-variant px-gutter-lg py-gutter-md flex flex-col gap-gutter-xs">
+        <a href="../admin-dashboard/AdminDashboard.html" class="font-body text-label-lg text-on-surface-variant py-1">City Operations</a>
+        <a href="../admin-event-management/AdminEventManagement.html" class="font-body text-label-lg text-on-surface-variant py-1">Event Inventory</a>
+        <a href="../admin-create-event/AdminCreateEvent.html" class="font-body text-label-lg text-on-surface-variant py-1">Publish Event</a>
+        <a href="../admin-bookings/AdminBookings.html" class="font-body text-label-lg text-on-surface-variant py-1">Booking Operations</a>
+        <a href="AdminSeats.html" class="font-body text-label-lg text-on-surface py-1">Seat Explorer</a>
+        <a href="../admin-profile/AdminProfile.html" class="font-body text-label-lg text-on-surface-variant py-1">Profile / Settings</a>
+      </div>
+
+      <main class="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg max-w-5xl w-full mx-auto">
+
+        <!-- TOP CONTROLS: EVENT DROPDOWN + ADD SEAT -->
+        <section aria-label="Event selection and actions" class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs flex-1 max-w-md">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Select Event</span>
+            <select id="event-selector" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="0">Barbican Concert Hall — Nocturne Symphony (18 Oct 2026)</option>
+              <option value="1">Tate Modern Turbine — Analog Light Pavilion (19 Oct 2026)</option>
+              <option value="2">BFI Southbank — Systems &amp; Cinema Forum (22 Oct 2026)</option>
+              <option value="3">Soho Theatre — The Glass Meridian (24 Oct 2026)</option>
+            </select>
+          </label>
+
+          <button id="open-add-seat-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm bg-primary text-on-primary hover:bg-electric-blue rounded-sm font-body text-label-lg transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span>Add Seat</span>
+          </button>
+        </section>
+
+        <!-- COMPACT CAPACITY SUMMARY (3 VALUES) -->
+        <section aria-label="Capacity summary" class="grid grid-cols-3 gap-gutter-md bg-surface-container-low border border-outline-variant rounded-sm p-gutter-lg">
+          <div>
+            <span class="font-label text-label-sm text-on-surface-variant uppercase block">Total Seats</span>
+            <span id="stat-total" class="font-headline text-headline-lg text-on-surface tabular-nums">100</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-on-surface-variant uppercase block">Available Seats</span>
+            <span id="stat-avail" class="font-headline text-headline-lg text-on-primary-container tabular-nums">18</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-on-surface-variant uppercase block">Booked Seats</span>
+            <span id="stat-booked" class="font-headline text-headline-lg text-accent tabular-nums">80</span>
+          </div>
+        </section>
+
+        <!-- INLINE FEEDBACK BANNER -->
+        <div id="seats-alert" role="alert" class="hidden bg-surface-container-low border rounded-sm p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span id="seats-alert-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">info</span>
+            <p id="seats-alert-text" class="font-body text-body-md text-on-surface"></p>
+          </div>
+          <button id="dismiss-alert-btn" type="button" aria-label="Dismiss message" class="text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        </div>
+
+        <!-- INTERACTIVE SEAT LAYOUT -->
+        <section aria-label="Seating grid" class="bg-surface-container-low border border-outline-variant rounded-sm p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-outline-variant pb-gutter-md">
+            <div>
+              <h2 id="matrix-venue" class="font-headline text-headline-md text-on-surface">Barbican Concert Hall</h2>
+              <p id="matrix-event" class="font-body text-body-md text-on-surface-variant text-balance">Click any seat to edit or delete, or click an empty + slot to add a seat.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-md font-label text-label-sm text-on-surface-variant uppercase">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-surface-container border border-primary inline-block rounded-sm"></span> Available</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-obsidian border border-accent inline-block rounded-sm"></span> Booked</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-obsidian border border-outline-variant inline-block rounded-sm"></span> Blocked</span>
+            </div>
+          </div>
+
+          <!-- Stage Orientation -->
+          <div class="w-full py-gutter-xs bg-obsidian border border-outline-variant text-center rounded-sm">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-widest">STAGE</span>
+          </div>
+
+          <!-- Clean Well-Spaced Seating Grid -->
+          <div id="seat-grid-wrapper" class="flex flex-col gap-2 overflow-x-auto pb-1" aria-label="Interactive venue seat layout"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ADD SEAT DIALOG -->
+  <div id="add-seat-modal" role="dialog" aria-modal="true" aria-labelledby="add-modal-title" class="hidden fixed inset-0 z-50 bg-obsidian/80 flex items-center justify-center p-gutter-md">
+    <div class="w-full max-w-md bg-surface-container-low border border-outline rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
+        <h2 id="add-modal-title" class="font-headline text-headline-md text-on-surface">Add Seat</h2>
+        <button id="close-add-modal" type="button" aria-label="Close add seat dialog" class="text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <p id="add-error-msg" role="alert" class="hidden bg-obsidian border border-error rounded-sm p-gutter-sm font-body text-body-md text-error"></p>
+      <form id="add-seat-form" class="flex flex-col gap-gutter-sm">
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Seat Number *</span>
+            <input id="add-seat-number" type="text" required placeholder="10" class="bg-obsidian border border-outline-variant rounded-sm px-gutter-sm py-gutter-xs font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Row *</span>
+            <input id="add-seat-row" type="text" required placeholder="A" class="bg-obsidian border border-outline-variant rounded-sm px-gutter-sm py-gutter-xs font-label text-label-md text-on-surface uppercase focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Category</span>
+            <select id="add-seat-category" class="bg-obsidian border border-outline-variant rounded-sm px-gutter-sm py-gutter-xs font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="Standard">Standard</option>
+              <option value="Balcony">Balcony</option>
+              <option value="VIP">VIP</option>
+              <option value="Accessible">Accessible</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Price ($) *</span>
+            <input id="add-seat-price" type="number" min="0" step="1" value="85" required class="bg-obsidian border border-outline-variant rounded-sm px-gutter-sm py-gutter-xs font-label text-label-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+        </div>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-surface-variant uppercase">Status</span>
+          <select id="add-seat-status" class="bg-obsidian border border-outline-variant rounded-sm px-gutter-sm py-gutter-xs font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+            <option value="available">Available</option>
+            <option value="booked">Booked</option>
+            <option value="blocked">Blocked</option>
+          </select>
+        </label>
+        <div class="flex justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+          <button id="cancel-add-modal" type="button" class="px-gutter-md py-gutter-xs border border-outline-variant rounded-sm font-body text-label-lg text-on-surface-variant hover:text-on-surface">Cancel</button>
+          <button id="confirm-add-seat" type="button" class="px-gutter-md py-gutter-xs bg-primary text-on-primary hover:bg-electric-blue rounded-sm font-body text-label-lg">Add Seat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT SEAT DIALOG -->
+  <div id="edit-seat-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" class="hidden fixed inset-0 z-50 bg-obsidian/80 flex items-center justify-center p-gutter-md">
+    <div class="w-full max-w-md bg-surface-container-low border border-outline rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
+        <h2 id="edit-modal-title" class="font-headline text-headline-md text-on-surface">Edit Seat</h2>
+        <button id="close-edit-modal" type="button" aria-label="Close edit seat dialog" class="text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <p id="edit-error-msg" role="alert" class="hidden bg-obsidian border border-error rounded-sm p-gutter-sm font-body text-body-md text-error"></p>
+
+      <form id="edit-seat-form" class="flex flex-col gap-gutter-sm">
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Seat Number *</span>
+            <input id="edit-seat-number" type="text" required class="bg-obsidian border border-outline-variant rounded-sm px-gutter-sm py-gutter-xs font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Row *</span>
+            <input id="edit-seat-row" type="text" required class="bg-obsidian border border-outline-variant rounded-sm px-gutter-sm py-gutter-xs font-label text-label-md text-on-surface uppercase focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Category</span>
+            <select id="edit-seat-category" class="bg-obsidian border border-outline-variant rounded-sm px-gutter-sm py-gutter-xs font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="Standard">Standard</option>
+              <option value="Balcony">Balcony</option>
+              <option value="VIP">VIP</option>
+              <option value="Accessible">Accessible</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">Price ($) *</span>
+            <input id="edit-seat-price" type="number" min="0" step="1" required class="bg-obsidian border border-outline-variant rounded-sm px-gutter-sm py-gutter-xs font-label text-label-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+        </div>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-surface-variant uppercase">Status</span>
+          <select id="edit-seat-status" class="bg-obsidian border border-outline-variant rounded-sm px-gutter-sm py-gutter-xs font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+            <option value="available">Available</option>
+            <option value="booked">Booked</option>
+            <option value="blocked">Blocked</option>
+          </select>
+        </label>
+        <div class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+          <button id="delete-seat-btn" type="button" class="px-gutter-md py-gutter-xs bg-obsidian border border-error text-error hover:bg-error hover:text-on-primary rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            Delete Seat
+          </button>
+          <div class="flex items-center gap-gutter-sm">
+            <button id="cancel-edit-modal" type="button" class="px-gutter-md py-gutter-xs border border-outline-variant rounded-sm font-body text-label-lg text-on-surface-variant hover:text-on-surface">Cancel</button>
+            <button id="save-seat-btn" type="button" class="px-gutter-md py-gutter-xs bg-primary text-on-primary hover:bg-electric-blue rounded-sm font-body text-label-lg">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRMATION DIALOG -->
+  <div id="delete-seat-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" class="hidden fixed inset-0 z-50 bg-obsidian/80 flex items-center justify-center p-gutter-md">
+    <div class="w-full max-w-md bg-surface-container-low border border-error rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm text-error">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">warning</span>
+        <h2 id="delete-modal-title" class="font-headline text-headline-md text-on-surface">Delete Seat</h2>
+      </div>
+      <p id="delete-modal-desc" class="font-body text-body-md text-on-surface-variant"></p>
+      <div class="flex justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+        <button id="cancel-delete-modal" type="button" class="px-gutter-md py-gutter-xs border border-outline-variant rounded-sm font-body text-label-lg text-on-surface-variant hover:text-on-surface">Cancel</button>
+        <button id="confirm-delete-modal" type="button" class="px-gutter-md py-gutter-xs bg-error text-on-primary rounded-sm font-body text-label-lg">Confirm Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'eventra_seat_inventory_v1';
+
+      document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
+        document.getElementById('mobile-drawer')?.classList.toggle('hidden');
+      });
+
+      function buildInitialGrid(rowsCount, bookedCount, blockedCount, basePrice) {
+        const rows = [];
+        let idx = 0;
+        for (let r = 0; r < rowsCount; r++) {
+          const rowLetter = String.fromCharCode(65 + r);
+          const cols = [];
+          for (let c = 0; c < 10; c++) {
+            let status = 'available';
+            let bookingRef = null;
+            if (idx < bookedCount) {
+              status = 'booked';
+              bookingRef = `#EV-2026-${8400 + idx}`;
+            } else if (idx < bookedCount + blockedCount) {
+              status = 'blocked';
+            }
+            const cat = r < 2 ? 'VIP' : (r >= rowsCount - 2 ? 'Balcony' : 'Standard');
+            const price = cat === 'VIP' ? basePrice + 40 : (cat === 'Balcony' ? Math.max(45, basePrice - 20) : basePrice);
+            const num = String(c + 1);
+            cols.push({
+              id: `${rowLetter}-${num.padStart(2, '0')}`,
+              number: num,
+              row: rowLetter,
+              category: cat,
+              price,
+              status,
+              bookingRef
+            });
+            idx++;
+          }
+          rows.push({ rowLetter, slots: cols });
+        }
+        return rows;
+      }
+
+      const defaultVenues = [
+        { code: 'EVT-2026-014', venue: 'Barbican Concert Hall', event: 'Nocturne Symphony: Glass & Brass · 18 Oct 2026', basePrice: 85, rows: buildInitialGrid(10, 80, 2, 85) },
+        { code: 'EVT-2026-022', venue: 'Tate Modern Turbine', event: 'Analog Light Pavilion · 19 Oct 2026', basePrice: 65, rows: buildInitialGrid(6, 46, 2, 65) },
+        { code: 'EVT-2026-031', venue: 'BFI Southbank', event: 'Systems & Cinema Forum · 22 Oct 2026', basePrice: 75, rows: buildInitialGrid(12, 84, 2, 75) },
+        { code: 'EVT-2026-044', venue: 'Soho Theatre', event: 'The Glass Meridian · 24 Oct 2026', basePrice: 70, rows: buildInitialGrid(8, 69, 2, 70) }
+      ];
+
+      function normalizeVenues(list) {
+        return list.map((v) => ({
+          ...v,
+          rows: (v.rows || []).map((row) => ({
+            ...row,
+            slots: (row.slots || []).map((seat, idx) => {
+              if (!seat) return null;
+              const status = seat.status === 'reserved' ? 'booked' : seat.status;
+              return {
+                ...seat,
+                number: seat.number || String(idx + 1),
+                status
+              };
+            })
+          }))
+        }));
+      }
+
+      function loadVenues() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length === 4) return normalizeVenues(parsed);
+          }
+        } catch (_) {}
+        return defaultVenues;
+      }
+
+      function saveVenues() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(venues));
+        } catch (_) {}
+      }
+
+      const venues = loadVenues();
+      let activeIdx = 0;
+      let selectedSlot = null;
+      let pendingAddSlot = null;
+
+      const eventSelector = document.getElementById('event-selector');
+      const gridWrapper = document.getElementById('seat-grid-wrapper');
+      const alertBox = document.getElementById('seats-alert');
+      const alertIcon = document.getElementById('seats-alert-icon');
+      const alertText = document.getElementById('seats-alert-text');
+
+      const addModal = document.getElementById('add-seat-modal');
+      const editModal = document.getElementById('edit-seat-modal');
+      const deleteModal = document.getElementById('delete-seat-modal');
+      const editErrorMsg = document.getElementById('edit-error-msg');
+
+      function showFeedback(kind, message) {
+        alertBox.className = kind === 'error'
+          ? 'bg-surface-container-low border border-error rounded-sm p-gutter-md flex items-center justify-between gap-gutter-sm'
+          : 'bg-surface-container-low border border-primary rounded-sm p-gutter-md flex items-center justify-between gap-gutter-sm';
+        alertIcon.textContent = kind === 'error' ? 'gpp_maybe' : 'check_circle';
+        alertIcon.className = kind === 'error'
+          ? 'material-symbols-outlined text-[18px] text-error'
+          : 'material-symbols-outlined text-[18px] text-on-primary-container';
+        alertText.textContent = message;
+      }
+
+      document.getElementById('dismiss-alert-btn')?.addEventListener('click', () => {
+        alertBox.classList.add('hidden');
+      });
+
+      function computeStats(v) {
+        let total = 0, avail = 0, booked = 0;
+        v.rows.forEach((row) => {
+          row.slots.forEach((seat) => {
+            if (!seat) return;
+            total++;
+            if (seat.status === 'available') avail++;
+            else if (seat.status === 'booked') booked++;
+          });
+        });
+        return { total, avail, booked };
+      }
+
+      function renderAll() {
+        const v = venues[activeIdx];
+        const s = computeStats(v);
+
+        document.getElementById('matrix-venue').textContent = v.venue;
+        document.getElementById('matrix-event').textContent = `${v.event} · Click any seat to edit or delete, or click an empty + slot to add.`;
+        document.getElementById('stat-total').textContent = String(s.total);
+        document.getElementById('stat-avail').textContent = String(s.avail);
+        document.getElementById('stat-booked').textContent = String(s.booked);
+
+        gridWrapper.innerHTML = '';
+        v.rows.forEach((rowObj, rIdx) => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'flex items-center gap-2 min-w-[460px]';
+
+          const rowLabel = document.createElement('span');
+          rowLabel.className = 'w-6 shrink-0 font-label text-label-sm text-on-surface-variant text-center';
+          rowLabel.textContent = rowObj.rowLetter;
+          rowEl.appendChild(rowLabel);
+
+          const cellsEl = document.createElement('div');
+          cellsEl.className = 'flex-1 grid grid-cols-10 gap-2';
+
+          rowObj.slots.forEach((seat, cIdx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.rIdx = String(rIdx);
+            btn.dataset.cIdx = String(cIdx);
+
+            if (!seat) {
+              btn.className = 'h-8 rounded-sm border border-dashed border-outline-variant text-on-surface-variant hover:border-primary hover:text-on-surface font-label text-label-sm flex items-center justify-center transition-colors duration-state-change';
+              btn.setAttribute('aria-label', `Empty slot in row ${rowObj.rowLetter} seat ${cIdx + 1}. Click to add seat.`);
+              btn.textContent = '+';
+              btn.addEventListener('click', () => openAddModal(rIdx, cIdx));
+            } else {
+              const statusCls = {
+                available: 'bg-surface-container border border-primary text-on-primary-container hover:border-on-surface',
+                booked: 'bg-obsidian border border-accent text-accent hover:border-on-surface',
+                blocked: 'bg-obsidian border border-outline-variant text-on-surface-variant hover:border-on-surface'
+              }[seat.status];
+              btn.className = `h-8 rounded-sm font-label text-label-sm flex items-center justify-center transition-colors duration-state-change ${statusCls}`;
+              btn.setAttribute('aria-label', `Seat ${seat.row}-${seat.number}, ${seat.category}, $${seat.price}, ${seat.status}`);
+              btn.textContent = seat.number || String(cIdx + 1);
+              btn.addEventListener('click', () => openEditModal(rIdx, cIdx));
+            }
+            cellsEl.appendChild(btn);
+          });
+
+          rowEl.appendChild(cellsEl);
+          gridWrapper.appendChild(rowEl);
+        });
+
+        saveVenues();
+      }
+
+      const addErrorMsg = document.getElementById('add-error-msg');
+
+      function openAddModal(rIdx, cIdx) {
+        const v = venues[activeIdx];
+        let targetR = rIdx;
+        let targetC = cIdx;
+        if (targetR === undefined || targetC === undefined) {
+          outer: for (let r = 0; r < v.rows.length; r++) {
+            for (let c = 0; c < 10; c++) {
+              if (!v.rows[r].slots[c]) {
+                targetR = r;
+                targetC = c;
+                break outer;
+              }
+            }
+          }
+        }
+        addErrorMsg.classList.add('hidden');
+        if (targetR === undefined) {
+          const nextRowLetter = String.fromCharCode(65 + v.rows.length);
+          pendingAddSlot = null;
+          document.getElementById('add-seat-number').value = '1';
+          document.getElementById('add-seat-row').value = nextRowLetter;
+        } else {
+          pendingAddSlot = { rIdx: targetR, cIdx: targetC };
+          document.getElementById('add-seat-number').value = String(targetC + 1);
+          document.getElementById('add-seat-row').value = v.rows[targetR].rowLetter;
+        }
+        document.getElementById('add-seat-category').value = 'Standard';
+        document.getElementById('add-seat-price').value = String(v.basePrice);
+        document.getElementById('add-seat-status').value = 'available';
+        addModal.classList.remove('hidden');
+      }
+
+      function openEditModal(rIdx, cIdx) {
+        const seat = venues[activeIdx].rows[rIdx]?.slots[cIdx];
+        if (!seat) return;
+        selectedSlot = { rIdx, cIdx };
+        editErrorMsg.classList.add('hidden');
+        document.getElementById('edit-modal-title').textContent = `Edit Seat ${seat.row}-${seat.number}`;
+        document.getElementById('edit-seat-number').value = seat.number || String(cIdx + 1);
+        document.getElementById('edit-seat-row').value = seat.row;
+        document.getElementById('edit-seat-category').value = seat.category;
+        document.getElementById('edit-seat-price').value = String(seat.price);
+        document.getElementById('edit-seat-status').value = seat.status;
+        editModal.classList.remove('hidden');
+      }
+
+      document.getElementById('open-add-seat-btn')?.addEventListener('click', () => openAddModal());
+      document.getElementById('close-add-modal')?.addEventListener('click', () => {
+        pendingAddSlot = null;
+        addModal.classList.add('hidden');
+      });
+      document.getElementById('cancel-add-modal')?.addEventListener('click', () => {
+        pendingAddSlot = null;
+        addModal.classList.add('hidden');
+      });
+
+      document.getElementById('close-edit-modal')?.addEventListener('click', () => editModal.classList.add('hidden'));
+      document.getElementById('cancel-edit-modal')?.addEventListener('click', () => editModal.classList.add('hidden'));
+
+      function handleAddSeat(e) {
+        if (e) e.preventDefault();
+        const numVal = document.getElementById('add-seat-number').value.trim();
+        const rowVal = document.getElementById('add-seat-row').value.trim().toUpperCase();
+        const catVal = document.getElementById('add-seat-category').value;
+        const rawPrice = document.getElementById('add-seat-price').value;
+        const priceVal = Math.max(0, parseInt(rawPrice || '0', 10) || 0);
+        const statusVal = document.getElementById('add-seat-status').value;
+
+        if (!numVal || !rowVal) {
+          addErrorMsg.textContent = 'Please enter both a seat number and a row.';
+          addErrorMsg.classList.remove('hidden');
+          return;
+        }
+
+        const v = venues[activeIdx];
+        if (!pendingAddSlot) {
+          let rowIdx = v.rows.findIndex((r) => r.rowLetter === rowVal);
+          let slotIdx = -1;
+          if (rowIdx !== -1) {
+            slotIdx = v.rows[rowIdx].slots.findIndex((s) => !s);
+          }
+          if (rowIdx === -1 || slotIdx === -1) {
+            v.rows.push({ rowLetter: rowVal, slots: Array(10).fill(null) });
+            rowIdx = v.rows.length - 1;
+            slotIdx = 0;
+          }
+          pendingAddSlot = { rIdx: rowIdx, cIdx: slotIdx };
+        }
+
+        v.rows[pendingAddSlot.rIdx].slots[pendingAddSlot.cIdx] = {
+          id: `${rowVal}-${numVal.padStart(2, '0')}`,
+          number: numVal,
+          row: rowVal,
+          category: catVal,
+          price: priceVal,
+          status: statusVal,
+          bookingRef: statusVal === 'booked' ? '#EV-2026-ADMIN' : null
+        };
+        pendingAddSlot = null;
+        addModal.classList.add('hidden');
+        showFeedback('success', `Added seat ${rowVal}-${numVal} (${catVal}, $${priceVal}, ${statusVal}).`);
+        renderAll();
+      }
+
+      document.getElementById('confirm-add-seat')?.addEventListener('click', handleAddSeat);
+      document.getElementById('add-seat-form')?.addEventListener('submit', handleAddSeat);
+
+      function handleEditSeat(e) {
+        if (e) e.preventDefault();
+        if (!selectedSlot) return;
+        const seat = venues[activeIdx].rows[selectedSlot.rIdx]?.slots[selectedSlot.cIdx];
+        if (!seat) return;
+
+        const nextNum = document.getElementById('edit-seat-number').value.trim();
+        const nextRow = document.getElementById('edit-seat-row').value.trim().toUpperCase();
+        if (!nextNum || !nextRow) {
+          editErrorMsg.textContent = 'Please enter both a seat number and a row.';
+          editErrorMsg.classList.remove('hidden');
+          return;
+        }
+
+        const nextCat = document.getElementById('edit-seat-category').value;
+        const nextPrice = Math.max(0, parseInt(document.getElementById('edit-seat-price').value || '0', 10) || 0);
+        const nextStatus = document.getElementById('edit-seat-status').value;
+
+        seat.number = nextNum;
+        seat.row = nextRow;
+        seat.id = `${nextRow}-${nextNum.padStart(2, '0')}`;
+        seat.category = nextCat;
+        seat.price = nextPrice;
+        seat.status = nextStatus;
+        if (nextStatus === 'booked' && !seat.bookingRef) seat.bookingRef = '#EV-2026-ADMIN';
+        if (nextStatus !== 'booked') seat.bookingRef = null;
+
+        editModal.classList.add('hidden');
+        showFeedback('success', `Updated seat ${seat.row}-${seat.number} (${seat.category}, $${seat.price}, ${seat.status}).`);
+        renderAll();
+      }
+
+      document.getElementById('save-seat-btn')?.addEventListener('click', handleEditSeat);
+      document.getElementById('edit-seat-form')?.addEventListener('submit', handleEditSeat);
+
+      document.getElementById('delete-seat-btn')?.addEventListener('click', () => {
+        if (!selectedSlot) return;
+        const seat = venues[activeIdx].rows[selectedSlot.rIdx]?.slots[selectedSlot.cIdx];
+        if (!seat) return;
+        if (seat.status === 'booked') {
+          editErrorMsg.textContent = `Booked seats cannot be deleted. Seat ${seat.row}-${seat.number} has an active booking.`;
+          editErrorMsg.classList.remove('hidden');
+          return;
+        }
+        document.getElementById('delete-modal-desc').textContent =
+          `Delete seat ${seat.row}-${seat.number} (${seat.category}, $${seat.price}) from ${venues[activeIdx].venue}?`;
+        editModal.classList.add('hidden');
+        deleteModal.classList.remove('hidden');
+      });
+
+      document.getElementById('cancel-delete-modal')?.addEventListener('click', () => deleteModal.classList.add('hidden'));
+      document.getElementById('confirm-delete-modal')?.addEventListener('click', () => {
+        if (selectedSlot) {
+          const seat = venues[activeIdx].rows[selectedSlot.rIdx]?.slots[selectedSlot.cIdx];
+          if (seat && seat.status !== 'booked') {
+            const label = `${seat.row}-${seat.number}`;
+            venues[activeIdx].rows[selectedSlot.rIdx].slots[selectedSlot.cIdx] = null;
+            selectedSlot = null;
+            showFeedback('success', `Deleted seat ${label}. Capacity updated.`);
+          }
+        }
+        deleteModal.classList.add('hidden');
+        renderAll();
+      });
+
+      eventSelector?.addEventListener('change', (e) => {
+        activeIdx = parseInt(e.target.value, 10) || 0;
+        selectedSlot = null;
+        alertBox.classList.add('hidden');
+        renderAll();
+      });
+
+      renderAll();
+    })();
+  </script>
+
+
+</body></html>

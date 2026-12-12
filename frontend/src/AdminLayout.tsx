@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import {
   ArrowUpRight,
   CalendarDays,
-  CircleHelp,
+  Grid2X2,
   LayoutDashboard,
   List,
   Menu,
@@ -14,7 +14,7 @@ import { Link } from 'react-router-dom'
 import './Admin.css'
 
 interface AdminLayoutProps {
-  activePage: 'dashboard' | 'events' | 'publish'
+  activePage: 'dashboard' | 'events' | 'publish' | 'bookings' | 'seats' | 'settings'
   title: string
   headerAction?: ReactNode
   children: ReactNode
@@ -52,18 +52,33 @@ function AdminLayout({ activePage, title, headerAction, children }: AdminLayoutP
         <CalendarDays size={17} aria-hidden="true" />
         <span>Publish Event</span>
       </Link>
-      <span className="admin-nav-link admin-nav-disabled" aria-disabled="true">
+      <Link
+        className={`admin-nav-link${activePage === 'bookings' ? ' active' : ''}`}
+        to="/admin/bookings"
+        aria-current={activePage === 'bookings' ? 'page' : undefined}
+        onClick={() => setMobileMenuOpen(false)}
+      >
         <Ticket size={17} aria-hidden="true" />
-        <span>Booking Operations <small>Not in preview</small></span>
-      </span>
-      <span className="admin-nav-link admin-nav-disabled" aria-disabled="true">
-        <CircleHelp size={17} aria-hidden="true" />
-        <span>Seat Explorer <small>Not in preview</small></span>
-      </span>
-      <span className="admin-nav-link admin-nav-disabled" aria-disabled="true">
+        <span>Booking Operations</span>
+      </Link>
+      <Link
+        className={`admin-nav-link${activePage === 'seats' ? ' active' : ''}`}
+        to="/admin/seats"
+        aria-current={activePage === 'seats' ? 'page' : undefined}
+        onClick={() => setMobileMenuOpen(false)}
+      >
+        <Grid2X2 size={17} aria-hidden="true" />
+        <span>Seat Explorer</span>
+      </Link>
+      <Link
+        className={`admin-nav-link${activePage === 'settings' ? ' active' : ''}`}
+        to="/admin/settings"
+        aria-current={activePage === 'settings' ? 'page' : undefined}
+        onClick={() => setMobileMenuOpen(false)}
+      >
         <Settings2 size={17} aria-hidden="true" />
-        <span>Profile / Settings <small>Not in preview</small></span>
-      </span>
+        <span>Profile / Settings</span>
+      </Link>
     </>
   )
 

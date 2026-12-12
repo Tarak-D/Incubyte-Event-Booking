@@ -1,0 +1,473 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bookings — EVENTRA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#10131D',
+        'deep-blue': '#192B50',
+        'electric-blue': '#315BDB',
+        'signal-red': '#F04438',
+        'ember-orange': '#FF713D',
+        'soft-white': '#F2F0EB',
+        'surface': '#10131D',
+        'surface-container-low': '#181B26',
+        'surface-container': '#192B50',
+        'surface-container-high': '#1E2F55',
+        'surface-container-highest': '#2D303B',
+        'on-surface': '#F2F0EB',
+        'on-surface-variant': '#A9AAB8',
+        'primary': '#315BDB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#002780',
+        'on-primary-container': '#DCE1FF',
+        'secondary': '#192B50',
+        'on-secondary': '#F2F0EB',
+        'accent': '#FF713D',
+        'on-accent': '#10131D',
+        'error': '#F04438',
+        'on-error': '#10131D',
+        'outline': '#444652',
+        'outline-variant': '#2D303B',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '96px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"DM Serif Display"', 'sans-serif'],
+        'headline': ['"DM Serif Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['88px', { lineHeight: '92px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.96px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '450ms',
+        'hero-reveal': '900ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-reveal': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'hero-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- SHARED NAVIGATION SHELL -->
+    <header class="sticky top-0 z-40 w-full bg-surface border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-lg lg:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <a href="../homepage-discovery/HomepageDiscovery.html" class="flex items-center gap-gutter-sm text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="text-on-surface">
+            <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.25"></circle>
+            <path d="M12 2.5V6.5M12 17.5V21.5M2.5 12H6.5M17.5 12H21.5" stroke="currentColor" stroke-width="1.25"></path>
+            <circle cx="12" cy="12" r="2.5" fill="#F04438"></circle>
+          </svg>
+          <span class="font-display text-title-md tracking-wider uppercase">EVENTRA</span>
+        </a>
+
+        <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-gutter-xl">
+          <a href="../homepage-discovery/HomepageDiscovery.html" class="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Discover</a>
+          <a href="MyBookings.html" class="font-body text-label-lg text-on-surface border-b border-primary pb-0.5 transition-colors duration-state-change">My Bookings</a>
+          <a href="../customer-profile/CustomerProfile.html" class="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Profile</a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-md">
+          <a href="../customer-login/CustomerLogin.html" class="hidden sm:inline-flex font-label text-label-md text-on-surface-variant hover:text-on-surface uppercase transition-colors duration-state-change">Sign In</a>
+          <a href="../homepage-discovery/HomepageDiscovery.html#atlas" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-soft-white text-obsidian rounded-sm font-body text-label-lg hover:bg-on-primary-container transition-colors duration-state-change">
+            <span>Explore Atlas</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-gutter-lg lg:px-page-margin py-gutter-xl">
+
+      <!-- Page Header -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg pb-gutter-lg border-b border-outline-variant">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-accent uppercase">CUSTOMER RESERVATIONS · CLAIRE VANCE</span>
+          <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface">
+            My <em class="italic text-on-primary-container">Bookings</em>
+          </h1>
+          <p class="font-body text-body-lg text-on-surface-variant max-w-xl">
+            Your confirmed passes, event coordinates, and cancellation-eligible reservations.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <div class="bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-sm rounded-sm">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase block">UPCOMING PASSES</span>
+            <span id="upcoming-count-stat" class="font-headline text-headline-md text-on-surface tabular-nums">2</span>
+          </div>
+          <div class="bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-sm rounded-sm">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase block">PAST EVENTS</span>
+            <span id="past-count-stat" class="font-headline text-headline-md text-on-surface tabular-nums">2</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs: Upcoming / Past Bookings (from component-kit tabs-horizontal) -->
+      <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="mt-gutter-lg">
+        <div role="tablist" aria-label="Booking history tabs" class="flex items-stretch border-y border-outline-variant overflow-x-auto">
+          <button role="tab" id="tab-upcoming" aria-selected="true" aria-controls="panel-upcoming" tabindex="0" class="booking-tab flex items-center gap-gutter-sm px-gutter-lg py-gutter-md bg-soft-white text-obsidian border-r border-outline-variant whitespace-nowrap transition-colors duration-state-change">
+            <span class="font-label text-label-sm opacity-75" data-design-text-token="label-sm">01</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Upcoming Bookings</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">south_east</span>
+          </button>
+          <button role="tab" id="tab-past" aria-selected="false" aria-controls="panel-past" tabindex="-1" class="booking-tab flex items-center gap-gutter-sm px-gutter-lg py-gutter-md bg-transparent text-on-surface-variant border-r border-outline-variant whitespace-nowrap hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="font-label text-label-sm opacity-75" data-design-text-token="label-sm">02</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Past &amp; Cancelled</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">north_east</span>
+          </button>
+        </div>
+
+        <!-- UPCOMING BOOKINGS PANEL -->
+        <section id="panel-upcoming" role="tabpanel" aria-labelledby="tab-upcoming" class="pt-gutter-lg flex flex-col gap-gutter-md">
+
+          <!-- Booking Card 1 -->
+          <article id="booking-EV-2026-8419" class="upcoming-card bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-4 relative min-h-[190px] bg-obsidian">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBc79wYsalVvkKFrSyEakpwqgDIdiFAiiq6tdAdXGiybYY4wjZ9_Ps-CB83ecA0pStmO-RVMQdjCFf1ajI4I7pAk4GM6Em9vO0PLwMFJl6QsPJPCo76RYQrIXZ0fZ4sl-cp0u9WTqFvm1WiFtrWmd-2TucV6oRf2JFF-zD3lXVkiYXRZe8fAo_Ue-7XApzCcY2EufAkHqDoXR7a2OCIMZI_vadpe03STWkZKzTgbNJqDOhJZMfmJaoyMzxB" alt="Nocturne Symphony at Barbican Concert Hall" class="w-full h-full object-cover">
+              <span class="status-badge absolute top-gutter-md left-gutter-md font-label text-label-sm bg-primary text-on-primary px-gutter-sm py-0.5 rounded-sm uppercase">CONFIRMED</span>
+            </div>
+
+            <div class="lg:col-span-8 p-gutter-lg flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-accent uppercase">REF #EV-2026-8419 · EVT-2026-014</span>
+                  <h2 class="font-headline text-headline-md text-on-surface">Nocturne Symphony: Glass &amp; Brass</h2>
+                  <p class="font-body text-body-md text-on-surface-variant">Barbican Concert Hall · Silk Street, London</p>
+                </div>
+                <div class="sm:text-right">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">EVENT DATE</span>
+                  <span class="font-label text-label-md text-on-surface tabular-nums">SAT 18 OCT 2026 · 20:00</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md py-gutter-sm border-y border-outline-variant">
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">QUANTITY</span>
+                  <span class="font-body text-body-md text-on-surface tabular-nums">2 Tickets</span>
+                </div>
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">TOTAL PRICE</span>
+                  <span class="font-label text-label-md text-on-surface tabular-nums">$170.00</span>
+                </div>
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">BOOKED ON</span>
+                  <span class="font-body text-body-md text-on-surface tabular-nums">11 Dec 2026</span>
+                </div>
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">ELIGIBILITY</span>
+                  <span class="eligibility-text font-body text-body-md text-on-primary-container">Cancellable before start</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+                <a href="../event-detail/EventDetail.html" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-primary-container hover:text-on-surface uppercase transition-colors duration-state-change">
+                  <span>View Booking Details</span>
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">north_east</span>
+                </a>
+                <button type="button" data-cancel-ref="EV-2026-8419" data-cancel-title="Nocturne Symphony: Glass &amp; Brass" data-cancel-tickets="2" class="cancel-trigger inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm border border-outline text-on-surface rounded-sm font-body text-label-lg hover:border-error hover:text-error transition-colors duration-state-change">
+                  <span>Cancel Booking</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Booking Card 2 -->
+          <article id="booking-EV-2026-7904" class="upcoming-card bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-4 relative min-h-[190px] bg-obsidian">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCd6CpnCId-iv_2Yel0ZUeNKTEnZq1VRc8cqBuBX3sH6-wRQOrscyH9KcqsSL76qzmoCQMsvHC8QzOG2nR2kacRx5yOcFiL5tiFkpeHmsZA7USonI8Bf9eg3yMzQ_9AkibX1vjNztTi4DH2rDRtO3jodmmqiKwFpZrTuNituPTXPQGdKIaz10E6-lj4z0iGe--wzLuszNZzAgLbR12GnPWccNXZsA2FxC739bOJeYI1mHLsGnaSEKW_jPHhWg" alt="Analog Light Pavilion at Tate Modern" class="w-full h-full object-cover">
+              <span class="status-badge absolute top-gutter-md left-gutter-md font-label text-label-sm bg-primary text-on-primary px-gutter-sm py-0.5 rounded-sm uppercase">CONFIRMED</span>
+            </div>
+
+            <div class="lg:col-span-8 p-gutter-lg flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-accent uppercase">REF #EV-2026-7904 · EVT-2026-022</span>
+                  <h2 class="font-headline text-headline-md text-on-surface">Analog Light Pavilion</h2>
+                  <p class="font-body text-body-md text-on-surface-variant">Tate Modern Turbine · Bankside, London</p>
+                </div>
+                <div class="sm:text-right">
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">EVENT DATE</span>
+                  <span class="font-label text-label-md text-on-surface tabular-nums">SUN 19 OCT 2026 · 18:30</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md py-gutter-sm border-y border-outline-variant">
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">QUANTITY</span>
+                  <span class="font-body text-body-md text-on-surface tabular-nums">1 Ticket</span>
+                </div>
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">TOTAL PRICE</span>
+                  <span class="font-label text-label-md text-on-surface tabular-nums">$70.00</span>
+                </div>
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">BOOKED ON</span>
+                  <span class="font-body text-body-md text-on-surface tabular-nums">04 Dec 2026</span>
+                </div>
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant uppercase block">ELIGIBILITY</span>
+                  <span class="eligibility-text font-body text-body-md text-on-primary-container">Cancellable before start</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+                <a href="../event-detail/EventDetail.html" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-primary-container hover:text-on-surface uppercase transition-colors duration-state-change">
+                  <span>View Booking Details</span>
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">north_east</span>
+                </a>
+                <button type="button" data-cancel-ref="EV-2026-7904" data-cancel-title="Analog Light Pavilion" data-cancel-tickets="1" class="cancel-trigger inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm border border-outline text-on-surface rounded-sm font-body text-label-lg hover:border-error hover:text-error transition-colors duration-state-change">
+                  <span>Cancel Booking</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Empty State (shown if all upcoming bookings are cancelled) -->
+          <div id="upcoming-empty" class="hidden bg-surface-container-low border border-outline-variant rounded-sm p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[36px] text-on-surface-variant" aria-hidden="true">confirmation_number</span>
+            <h2 class="font-headline text-headline-md text-on-surface">No upcoming bookings</h2>
+            <p class="font-body text-body-md text-on-surface-variant max-w-md">
+              Your upcoming schedule is clear. Explore the Eventra Atlas to discover concerts, exhibitions, and gatherings across the city.
+            </p>
+            <a href="../homepage-discovery/HomepageDiscovery.html#atlas" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-md bg-primary text-on-primary rounded-sm font-body text-label-lg hover:bg-electric-blue transition-colors duration-state-change">
+              <span>Discover Events</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- PAST & CANCELLED BOOKINGS PANEL -->
+        <section id="panel-past" role="tabpanel" aria-labelledby="tab-past" class="hidden pt-gutter-lg flex flex-col gap-gutter-md">
+
+          <!-- Past Booking 1 -->
+          <article class="bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-4 relative min-h-[190px] bg-obsidian">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCsXna6-VlFDlPmwjp6bqaXgckj_6UJj_QfpE0nhuRLVyG1RND2QBwnLul6ULXdqjIGhbOVnXjJbkQizI6PQoU77XTiBoRwnwYXscRuUskZA3zNjwhR8pUWEMAUBonXXUDQLJhix1Xmhzolt43goYmsCed93cdqrtKFhnWCfcy4IDjhwzLKBhrfJblvBYgyahH1XRCJTup697WrslaDjKal5PNXCuLDs0FkWC0JgzAfGmQVcjeU5VZ4bqoA1ox3hg" alt="Velvet Room Vinyl Session" class="w-full h-full object-cover opacity-75">
+              <span class="absolute top-gutter-md left-gutter-md font-label text-label-sm bg-obsidian border border-outline text-on-surface px-gutter-sm py-0.5 rounded-sm uppercase">COMPLETED</span>
+            </div>
+
+            <div class="lg:col-span-8 p-gutter-lg flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-on-surface-variant uppercase">REF #EV-2026-5112 · EVT-2026-005</span>
+                  <h2 class="font-headline text-headline-md text-on-surface">Velvet Room Vinyl Session</h2>
+                  <p class="font-body text-body-md text-on-surface-variant">Nightjar Loft · Shoreditch, London</p>
+                </div>
+                <span class="font-label text-label-md text-on-surface-variant tabular-nums">SAT 14 NOV 2026 · 22:00</span>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+                <span class="font-body text-body-md text-on-surface-variant tabular-nums">2 Tickets · Total $84.00 · Booked 02 Nov 2026</span>
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">EVENT CONCLUDED</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Past Cancelled Booking 2 -->
+          <article class="bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-4 relative min-h-[190px] bg-obsidian">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCmx8VxMTvgdLqoWdfzvAB3FhDtfSApqhLjOkJ4QyUsWURWZ-DxyJRzbIvsrA_r_BsLQ48OHwgPo9BfoS8mVePj-jGermN0xMtSdmWcNPtUbsD-lMB3hzBurRTViGbccRNefwIHXYISMXr58imMPcuj4GChMOgyl2op_zE6Ld2oEIHheV3iBykFuAVYRJhVC_DoUpAR3x3Z1a8HWvslJ3Lwpht2P0HVNrOUOKLJnWuKMa7f0KMLypmuEmFY" alt="Systems and Cinema Forum" class="w-full h-full object-cover opacity-55">
+              <span class="absolute top-gutter-md left-gutter-md font-label text-label-sm bg-error text-on-error px-gutter-sm py-0.5 rounded-sm uppercase">CANCELLED</span>
+            </div>
+
+            <div class="lg:col-span-8 p-gutter-lg flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-on-surface-variant uppercase">REF #EV-2026-4801 · EVT-2026-009</span>
+                  <h2 class="font-headline text-headline-md text-on-surface">Systems &amp; Cinema Forum</h2>
+                  <p class="font-body text-body-md text-on-surface-variant">BFI Southbank · Southbank, London</p>
+                </div>
+                <span class="font-label text-label-md text-on-surface-variant tabular-nums">WED 22 OCT 2026 · 09:30</span>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+                <span class="font-body text-body-md text-on-surface-variant tabular-nums">1 Ticket · Total $145.00 · Cancelled 15 Oct 2026</span>
+                <span class="font-label text-label-sm text-error uppercase">SEATS RESTORED</span>
+              </div>
+            </div>
+          </article>
+
+        </section>
+      </div>
+    </main>
+
+    <!-- SHARED FOOTER SHELL -->
+    <footer class="border-t border-outline-variant bg-surface-container-low mt-gutter-xl">
+      <div class="max-w-6xl mx-auto px-gutter-lg lg:px-page-margin py-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-2 h-2 rounded-full bg-error inline-block"></span>
+            <span class="font-display text-title-md tracking-wider uppercase text-on-surface">EVENTRA</span>
+          </div>
+          <p class="font-body text-body-md text-on-surface-variant">Find your somewhere. Cinematic city discovery &amp; curated culture.</p>
+        </div>
+
+        <nav aria-label="Footer Navigation" class="flex flex-wrap items-center gap-gutter-xl">
+          <a href="../homepage-discovery/HomepageDiscovery.html" class="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Discover</a>
+          <a href="MyBookings.html" class="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">My Bookings</a>
+          <a href="../customer-profile/CustomerProfile.html" class="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Profile</a>
+        </nav>
+
+        <span class="font-label text-label-sm text-on-surface-variant uppercase">© 2026 EVENTRA. ALL RIGHTS RESERVED.</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- CANCELLATION CONFIRMATION DIALOG (ConfirmationDialog) -->
+  <div id="cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="cancel-dialog-title" class="hidden fixed inset-0 z-50 bg-obsidian/85 flex items-center justify-center p-gutter-lg">
+    <div class="w-full max-w-md bg-surface-container-low border border-outline rounded-sm p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex items-start justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-error uppercase">CONFIRM CANCELLATION</span>
+          <h2 id="cancel-dialog-title" class="font-headline text-headline-md text-on-surface">Cancel this booking?</h2>
+        </div>
+        <button id="dialog-close" type="button" aria-label="Close dialog" class="text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <p id="cancel-dialog-body" class="font-body text-body-md text-on-surface-variant">
+        Cancelling this reservation will release your seats back to the event inventory. This action cannot be undone.
+      </p>
+
+      <div class="flex items-center justify-end gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+        <button id="dialog-keep" type="button" class="px-gutter-md py-gutter-sm border border-outline text-on-surface rounded-sm font-body text-label-lg hover:bg-surface-container transition-colors duration-state-change">
+          Keep Booking
+        </button>
+        <button id="dialog-confirm" type="button" class="px-gutter-md py-gutter-sm bg-error text-on-error rounded-sm font-body text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+          Confirm Cancellation
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('.booking-tab');
+      const panelUpcoming = document.getElementById('panel-upcoming');
+      const panelPast = document.getElementById('panel-past');
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const isUpcoming = tab.id === 'tab-upcoming';
+          tabs.forEach((t) => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', String(active));
+            t.classList.toggle('bg-soft-white', active);
+            t.classList.toggle('text-obsidian', active);
+            t.classList.toggle('bg-transparent', !active);
+            t.classList.toggle('text-on-surface-variant', !active);
+          });
+          panelUpcoming.classList.toggle('hidden', !isUpcoming);
+          panelPast.classList.toggle('hidden', isUpcoming);
+        });
+      });
+
+      // Cancellation dialog logic (BR-08, BR-09, BR-10, BR-11)
+      const dialog = document.getElementById('cancel-dialog');
+      const dialogBody = document.getElementById('cancel-dialog-body');
+      const closeBtn = document.getElementById('dialog-close');
+      const keepBtn = document.getElementById('dialog-keep');
+      const confirmBtn = document.getElementById('dialog-confirm');
+      const upcomingEmpty = document.getElementById('upcoming-empty');
+      const upcomingStat = document.getElementById('upcoming-count-stat');
+      let pendingRef = null;
+
+      document.querySelectorAll('.cancel-trigger').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          pendingRef = btn.getAttribute('data-cancel-ref');
+          const title = btn.getAttribute('data-cancel-title');
+          const tickets = btn.getAttribute('data-cancel-tickets');
+          dialogBody.textContent = `Cancel booking #${pendingRef} for "${title}" (${tickets} ticket${tickets === '1' ? '' : 's'})? Your seats will be restored to public inventory immediately.`;
+          dialog.classList.remove('hidden');
+        });
+      });
+
+      function closeDialog() {
+        dialog.classList.add('hidden');
+        pendingRef = null;
+      }
+
+      closeBtn?.addEventListener('click', closeDialog);
+      keepBtn?.addEventListener('click', closeDialog);
+
+      confirmBtn?.addEventListener('click', () => {
+        if (!pendingRef) return;
+        const card = document.getElementById(`booking-${pendingRef}`);
+        if (card) {
+          card.remove();
+        }
+        const remaining = document.querySelectorAll('.upcoming-card').length;
+        if (upcomingStat) upcomingStat.textContent = String(remaining);
+        if (remaining === 0 && upcomingEmpty) {
+          upcomingEmpty.classList.remove('hidden');
+        }
+        closeDialog();
+      });
+    })();
+  </script>
+
+
+</body></html>

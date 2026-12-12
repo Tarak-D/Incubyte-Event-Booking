@@ -1,62 +1,112 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import CustomerLogin from './CustomerLogin'
+import { AuthProvider } from './auth/AuthContext'
+import { loginUser } from './api/auth'
+
+vi.mock('./api/auth', () => ({ loginUser: vi.fn(), registerCustomer: vi.fn() }))
 
 afterEach(() => {
   cleanup()
   window.sessionStorage.clear()
 })
 
-function renderLogin() {
+beforeEach(() => vi.clearAllMocks())
+
+function renderLogin(path: string | { pathname: string; state?: unknown } = '/sign-in') {
   return render(
-    <MemoryRouter>
-      <CustomerLogin />
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <Routes>
+          <Route path="/sign-in" element={<CustomerLogin />} />
+          <Route path="/admin" element={<p>Admin area</p>} />
+          <Route path="/" element={<p>Home area</p>} />
+          <Route path="/events/:eventId" element={<p>Event area</p>} />
+        </Routes>
+      </AuthProvider>
     </MemoryRouter>,
   )
 }
 
 describe('CustomerLogin', () => {
-  it('shows field validation without sending credentials', async () => {
+  it('validates required fields without sending credentials', async () => {
     const user = userEvent.setup()
     renderLogin()
 
     await user.click(screen.getByRole('button', { name: 'Sign In to Eventra' }))
 
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument()
-    expect(screen.getByText('Password must be at least 6 characters.')).toBeInTheDocument()
-    expect(window.sessionStorage.length).toBe(0)
+    expect(screen.getByText('Enter your password.')).toBeInTheDocument()
+    expect(loginUser).not.toHaveBeenCalled()
   })
 
-  it('shows a prototype-only message for valid input and does not create a session', async () => {
+  it('authenticates a customer and stores the access token in the session', async () => {
+    vi.mocked(loginUser).mockResolvedValue({
+      access_token: 'customer-token',
+      token_type: 'bearer',
+      role: 'CUSTOMER',
+    })
+    const user = userEvent.setup()
+    renderLogin()
+
+    await user.type(screen.getByLabelText('Email Address'), '  Visitor@Example.test ')
+    await user.type(screen.getByLabelText('Password'), 'a-valid-password')
+    await user.click(screen.getByRole('button', { name: 'Sign In to Eventra' }))
+
+    expect(loginUser).toHaveBeenCalledWith('visitor@example.test', 'a-valid-password')
+    expect(await screen.findByText('Home area')).toBeInTheDocument()
+    expect(window.sessionStorage.getItem('eventra.auth.session')).toContain('customer-token')
+  })
+
+  it('does not grant access when the selected account role differs from the server role', async () => {
+    vi.mocked(loginUser).mockResolvedValue({
+      access_token: 'admin-token',
+      token_type: 'bearer',
+      role: 'ADMIN',
+    })
+    const user = userEvent.setup()
+    renderLogin()
+
+    await user.type(screen.getByLabelText('Email Address'), 'admin@example.test')
+    await user.type(screen.getByLabelText('Password'), 'a-valid-password')
+    await user.click(screen.getByRole('button', { name: 'Sign In to Eventra' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This account has ADMIN access.')
+    expect(window.sessionStorage.getItem('eventra.auth.session')).toBeNull()
+  })
+
+  it('shows backend login errors without creating a session', async () => {
+    vi.mocked(loginUser).mockRejectedValue(new Error('Invalid email or password.'))
     const user = userEvent.setup()
     renderLogin()
 
     await user.type(screen.getByLabelText('Email Address'), 'visitor@example.test')
-    await user.type(screen.getByLabelText('Password'), 'not-a-real-password')
+    await user.type(screen.getByLabelText('Password'), 'incorrect-password')
     await user.click(screen.getByRole('button', { name: 'Sign In to Eventra' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('No credentials were sent')
-    expect(screen.getByRole('alert')).toHaveTextContent('no session was created')
-    expect(window.sessionStorage.length).toBe(0)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.')
+    expect(window.sessionStorage.getItem('eventra.auth.session')).toBeNull()
   })
 
-  it('does not grant access when the administrator tab is selected', async () => {
+  it('restores a protected destination after successful login', async () => {
+    vi.mocked(loginUser).mockResolvedValue({
+      access_token: 'customer-token',
+      token_type: 'bearer',
+      role: 'CUSTOMER',
+    })
     const user = userEvent.setup()
-    renderLogin()
+    renderLogin({ pathname: '/sign-in', state: { from: { pathname: '/events/event-1' } } })
 
-    await user.click(screen.getByRole('tab', { name: 'Administrator' }))
-    await user.type(screen.getByLabelText('Email Address'), 'admin@example.test')
-    await user.type(screen.getByLabelText('Password'), 'not-a-real-password')
-    await user.click(screen.getByRole('button', { name: 'Sign In to City Pulse' }))
+    await user.type(screen.getByLabelText('Email Address'), 'visitor@example.test')
+    await user.type(screen.getByLabelText('Password'), 'a-valid-password')
+    await user.click(screen.getByRole('button', { name: 'Sign In to Eventra' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('no role was granted')
-    expect(screen.queryByRole('link', { name: 'Create Account' })).not.toBeInTheDocument()
-    expect(window.sessionStorage.length).toBe(0)
+    expect(await screen.findByText('Event area')).toBeInTheDocument()
   })
 
-  it('supports password visibility and prototype-only password-reset feedback', async () => {
+  it('supports password visibility and reset guidance', async () => {
     const user = userEvent.setup()
     renderLogin()
 
@@ -66,6 +116,6 @@ describe('CustomerLogin', () => {
     expect(password).toHaveAttribute('type', 'text')
 
     await user.click(screen.getByRole('button', { name: 'Forgot password?' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('No reset email has been sent')
+    expect(screen.getByRole('alert')).toHaveTextContent('Password reset is not available yet.')
   })
 })

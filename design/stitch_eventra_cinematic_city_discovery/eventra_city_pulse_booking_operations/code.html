@@ -1,0 +1,451 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking Operations — EVENTRA CITY PULSE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#10131D',
+        'deep-blue': '#192B50',
+        'electric-blue': '#315BDB',
+        'signal-red': '#F04438',
+        'ember-orange': '#FF713D',
+        'soft-white': '#F2F0EB',
+        'surface': '#10131D',
+        'surface-container-low': '#181B26',
+        'surface-container': '#192B50',
+        'surface-container-high': '#1E2F55',
+        'surface-container-highest': '#2D303B',
+        'on-surface': '#F2F0EB',
+        'on-surface-variant': '#A9AAB8',
+        'primary': '#315BDB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#002780',
+        'on-primary-container': '#DCE1FF',
+        'secondary': '#192B50',
+        'on-secondary': '#F2F0EB',
+        'accent': '#FF713D',
+        'on-accent': '#10131D',
+        'error': '#F04438',
+        'on-error': '#10131D',
+        'outline': '#444652',
+        'outline-variant': '#2D303B',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '96px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"DM Serif Display"', 'sans-serif'],
+        'headline': ['"DM Serif Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['88px', { lineHeight: '92px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.96px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '450ms',
+        'hero-reveal': '900ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-reveal': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'hero-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- CITY PULSE ADMIN SIDEBAR (Desktop) -->
+    <aside aria-label="City Pulse Navigation" class="hidden lg:flex lg:flex-col w-60 shrink-0 bg-surface-container-low border-r border-outline-variant min-h-[1024px] justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="h-16 px-gutter-lg flex items-center justify-between border-b border-outline-variant">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.25"></circle>
+              <path d="M12 2.5V6.5M12 17.5V21.5M2.5 12H6.5M17.5 12H21.5" stroke="currentColor" stroke-width="1.25"></path>
+              <circle cx="12" cy="12" r="2.5" fill="#F04438"></circle>
+            </svg>
+            <div class="flex flex-col">
+              <span class="font-display text-title-md tracking-wider uppercase leading-none">EVENTRA</span>
+              <span class="font-label text-label-sm text-accent uppercase tracking-widest">CITY PULSE</span>
+            </div>
+          </a>
+        </div>
+
+        <nav class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">radar</span>
+            <span>City Operations</span>
+          </a>
+          <a href="../admin-event-management/AdminEventManagement.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">layers</span>
+            <span>Event Inventory</span>
+          </a>
+          <a href="../admin-create-event/AdminCreateEvent.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_square</span>
+            <span>Publish Event</span>
+          </a>
+          <a href="AdminBookings.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm bg-surface-container text-on-surface border-l-2 border-primary rounded-sm font-body text-label-lg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">confirmation_number</span>
+            <span>Booking Operations</span>
+          </a>
+          <a href="../admin-seats/AdminSeats.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            <span>Seat Explorer</span>
+          </a>
+          <a href="../admin-profile/AdminProfile.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-obsidian rounded-sm font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span>Profile / Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="px-gutter-sm">
+          <span class="font-label text-label-sm text-on-surface-variant uppercase block">PROVISIONED ROLE</span>
+          <span class="font-body text-body-md text-on-surface">System Administrator</span>
+        </div>
+        <a href="../homepage-discovery/HomepageDiscovery.html" class="flex items-center justify-between px-gutter-sm py-gutter-xs text-on-primary-container hover:text-on-surface font-label text-label-sm uppercase transition-colors duration-state-change">
+          <span>Public Atlas</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">north_east</span>
+        </a>
+        <a href="../customer-login/CustomerLogin.html" onclick="try{sessionStorage.removeItem(&#39;eventra_demo_session&#39;);}catch(_){}" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs text-on-surface-variant hover:text-error font-body text-body-md transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- MAIN RESERVATION OPERATIONS WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP STUDIO BAR -->
+      <header class="sticky top-0 z-30 h-16 bg-surface border-b border-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="mobile-menu-btn" type="button" aria-label="Open admin menu" class="lg:hidden text-on-surface p-1 border border-outline-variant rounded-sm">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <h1 class="font-headline text-headline-md text-on-surface truncate">Booking Operations</h1>
+            <span class="hidden sm:inline font-label text-label-sm text-on-surface-variant uppercase">RESERVATION LEDGER</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <span class="font-label text-label-sm text-on-surface-variant uppercase tabular-nums">5 RECENT RECORDS</span>
+        </div>
+      </header>
+
+      <!-- MOBILE NAV DRAWER -->
+      <div id="mobile-drawer" class="hidden lg:hidden bg-surface-container-low border-b border-outline-variant px-gutter-lg py-gutter-md flex flex-col gap-gutter-xs">
+        <a href="../admin-dashboard/AdminDashboard.html" class="font-body text-label-lg text-on-surface-variant py-1">City Operations</a>
+        <a href="../admin-event-management/AdminEventManagement.html" class="font-body text-label-lg text-on-surface-variant py-1">Event Inventory</a>
+        <a href="../admin-create-event/AdminCreateEvent.html" class="font-body text-label-lg text-on-surface-variant py-1">Publish Event</a>
+        <a href="AdminBookings.html" class="font-body text-label-lg text-on-surface py-1">Booking Operations</a>
+        <a href="../admin-seats/AdminSeats.html" class="font-body text-label-lg text-on-surface-variant py-1">Seat Explorer</a>
+        <a href="../admin-profile/AdminProfile.html" class="font-body text-label-lg text-on-surface-variant py-1">Profile / Settings</a>
+      </div>
+
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- SEARCH & RESERVATION FILTERS -->
+        <section class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+          <div class="relative flex-1 max-w-md flex items-center">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input id="bk-search" type="search" placeholder="Search by booking ref, customer, or event code..." aria-label="Search bookings" class="w-full bg-surface-container-low border border-outline-variant rounded-sm pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+          </div>
+
+          <div class="grid grid-cols-2 sm:flex items-center gap-gutter-sm">
+            <select id="bk-event-filter" aria-label="Filter by event" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="ALL">All Events</option>
+              <option value="EVT-2026-014">EVT-2026-014 · Nocturne</option>
+              <option value="EVT-2026-022">EVT-2026-022 · Pavilion</option>
+              <option value="EVT-2026-031">EVT-2026-031 · Forum</option>
+              <option value="EVT-2026-044">EVT-2026-044 · Meridian</option>
+            </select>
+            <select id="bk-status-filter" aria-label="Filter by status" class="bg-surface-container-low border border-outline-variant rounded-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="ALL">All Statuses</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- RESERVATION LEDGER TABLE (Desktop/Tablet) -->
+        <section class="bg-surface-container-low border border-outline-variant rounded-sm overflow-hidden">
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-outline-variant bg-obsidian">
+                  <th class="pl-gutter-md pr-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant uppercase whitespace-nowrap">Booking Ref</th>
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Customer</th>
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Event</th>
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant uppercase text-right whitespace-nowrap">Qty</th>
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant uppercase whitespace-nowrap">Booked Date</th>
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant uppercase whitespace-nowrap">Status &amp; Payment</th>
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Cancellation Info</th>
+                  <th class="pl-gutter-sm pr-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant uppercase text-right whitespace-nowrap">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant">
+                <tr data-event="EVT-2026-014" data-status="CONFIRMED" class="bk-row hover:bg-obsidian/60 transition-colors duration-state-change">
+                  <td class="pl-gutter-md pr-gutter-sm py-gutter-sm font-label text-label-sm text-on-primary-container uppercase whitespace-nowrap">#EV-2026-8419</td>
+                  <td class="px-gutter-sm py-gutter-sm">
+                    <span class="font-body text-body-md text-on-surface block">Claire Vance</span>
+                    <span class="font-body text-body-md text-on-surface-variant">claire.vance@london.uk</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm">
+                    <span class="font-body text-body-md text-on-surface block">Nocturne Symphony</span>
+                    <span class="font-label text-label-sm text-accent uppercase">EVT-2026-014 · 18 Oct</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm font-label text-label-md text-on-surface text-right tabular-nums">2</td>
+                  <td class="px-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap">11 Dec 2026</td>
+                  <td class="px-gutter-sm py-gutter-sm whitespace-nowrap">
+                    <span class="font-label text-label-sm bg-primary-container text-on-primary-container px-gutter-xs py-0.5 rounded-sm uppercase">CONFIRMED · $170</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm font-body text-body-md text-on-surface-variant">Eligible before start</td>
+                  <td class="pl-gutter-sm pr-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                    <button type="button" data-bk-ref="EV-2026-8419" class="bk-cancel-btn font-label text-label-sm text-error hover:underline uppercase">Cancel</button>
+                  </td>
+                </tr>
+
+                <tr data-event="EVT-2026-031" data-status="CONFIRMED" class="bk-row hover:bg-obsidian/60 transition-colors duration-state-change">
+                  <td class="pl-gutter-md pr-gutter-sm py-gutter-sm font-label text-label-sm text-on-primary-container uppercase whitespace-nowrap">#EV-2026-8418</td>
+                  <td class="px-gutter-sm py-gutter-sm">
+                    <span class="font-body text-body-md text-on-surface block">Marcus Reid</span>
+                    <span class="font-body text-body-md text-on-surface-variant">m.reid@studio-east.uk</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm">
+                    <span class="font-body text-body-md text-on-surface block">Systems &amp; Cinema Forum</span>
+                    <span class="font-label text-label-sm text-accent uppercase">EVT-2026-031 · 22 Oct</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm font-label text-label-md text-on-surface text-right tabular-nums">1</td>
+                  <td class="px-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap">11 Dec 2026</td>
+                  <td class="px-gutter-sm py-gutter-sm whitespace-nowrap">
+                    <span class="font-label text-label-sm bg-primary-container text-on-primary-container px-gutter-xs py-0.5 rounded-sm uppercase">CONFIRMED · $145</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm font-body text-body-md text-on-surface-variant">Eligible before start</td>
+                  <td class="pl-gutter-sm pr-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                    <button type="button" data-bk-ref="EV-2026-8418" class="bk-cancel-btn font-label text-label-sm text-error hover:underline uppercase">Cancel</button>
+                  </td>
+                </tr>
+
+                <tr data-event="EVT-2026-031" data-status="CANCELLED" class="bk-row hover:bg-obsidian/60 transition-colors duration-state-change">
+                  <td class="pl-gutter-md pr-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant uppercase whitespace-nowrap">#EV-2026-4801</td>
+                  <td class="px-gutter-sm py-gutter-sm">
+                    <span class="font-body text-body-md text-on-surface block">Elena Rostova</span>
+                    <span class="font-body text-body-md text-on-surface-variant">elena.r@arch.co.uk</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm">
+                    <span class="font-body text-body-md text-on-surface block">Systems &amp; Cinema Forum</span>
+                    <span class="font-label text-label-sm text-on-surface-variant uppercase">EVT-2026-031 · 22 Oct</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm font-label text-label-md text-on-surface text-right tabular-nums">1</td>
+                  <td class="px-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap">08 Dec 2026</td>
+                  <td class="px-gutter-sm py-gutter-sm whitespace-nowrap">
+                    <span class="font-label text-label-sm bg-obsidian border border-error text-error px-gutter-xs py-0.5 rounded-sm uppercase">CANCELLED · $145</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm font-body text-body-md text-error">Cancelled 11 Dec · 1 seat restored</td>
+                  <td class="pl-gutter-sm pr-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                    <span class="font-label text-label-sm text-on-surface-variant uppercase">Closed</span>
+                  </td>
+                </tr>
+
+                <tr data-event="EVT-2026-022" data-status="CONFIRMED" class="bk-row hover:bg-obsidian/60 transition-colors duration-state-change">
+                  <td class="pl-gutter-md pr-gutter-sm py-gutter-sm font-label text-label-sm text-on-primary-container uppercase whitespace-nowrap">#EV-2026-7904</td>
+                  <td class="px-gutter-sm py-gutter-sm">
+                    <span class="font-body text-body-md text-on-surface block">Claire Vance</span>
+                    <span class="font-body text-body-md text-on-surface-variant">claire.vance@london.uk</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm">
+                    <span class="font-body text-body-md text-on-surface block">Analog Light Pavilion</span>
+                    <span class="font-label text-label-sm text-accent uppercase">EVT-2026-022 · 19 Oct</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm font-label text-label-md text-on-surface text-right tabular-nums">1</td>
+                  <td class="px-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap">04 Dec 2026</td>
+                  <td class="px-gutter-sm py-gutter-sm whitespace-nowrap">
+                    <span class="font-label text-label-sm bg-primary-container text-on-primary-container px-gutter-xs py-0.5 rounded-sm uppercase">CONFIRMED · $70</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm font-body text-body-md text-on-surface-variant">Eligible before start</td>
+                  <td class="pl-gutter-sm pr-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                    <button type="button" data-bk-ref="EV-2026-7904" class="bk-cancel-btn font-label text-label-sm text-error hover:underline uppercase">Cancel</button>
+                  </td>
+                </tr>
+
+                <tr data-event="EVT-2026-044" data-status="CONFIRMED" class="bk-row hover:bg-obsidian/60 transition-colors duration-state-change">
+                  <td class="pl-gutter-md pr-gutter-sm py-gutter-sm font-label text-label-sm text-on-primary-container uppercase whitespace-nowrap">#EV-2026-7820</td>
+                  <td class="px-gutter-sm py-gutter-sm">
+                    <span class="font-body text-body-md text-on-surface block">Priya Nair</span>
+                    <span class="font-body text-body-md text-on-surface-variant">priya.nair@camden.org</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm">
+                    <span class="font-body text-body-md text-on-surface block">The Glass Meridian</span>
+                    <span class="font-label text-label-sm text-accent uppercase">EVT-2026-044 · 24 Oct</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm font-label text-label-md text-on-surface text-right tabular-nums">2</td>
+                  <td class="px-gutter-sm py-gutter-sm font-label text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap">02 Dec 2026</td>
+                  <td class="px-gutter-sm py-gutter-sm whitespace-nowrap">
+                    <span class="font-label text-label-sm bg-primary-container text-on-primary-container px-gutter-xs py-0.5 rounded-sm uppercase">CONFIRMED · $130</span>
+                  </td>
+                  <td class="px-gutter-sm py-gutter-sm font-body text-body-md text-on-surface-variant">Eligible before start</td>
+                  <td class="pl-gutter-sm pr-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                    <button type="button" data-bk-ref="EV-2026-7820" class="bk-cancel-btn font-label text-label-sm text-error hover:underline uppercase">Cancel</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Reservation Cards (< 768px) -->
+          <div class="md:hidden divide-y divide-outline-variant">
+            <article class="p-gutter-md flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm text-on-primary-container uppercase">#EV-2026-8419</span>
+                <span class="font-label text-label-sm bg-primary-container text-on-primary-container px-1.5 py-0.5 rounded-sm uppercase">CONFIRMED</span>
+              </div>
+              <p class="font-body text-body-md text-on-surface font-medium">Claire Vance · 2 Tickets ($170.00)</p>
+              <p class="font-body text-body-md text-on-surface-variant">Nocturne Symphony · 11 Dec 2026</p>
+            </article>
+            <article class="p-gutter-md flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm text-on-surface-variant uppercase">#EV-2026-4801</span>
+                <span class="font-label text-label-sm text-error uppercase">CANCELLED</span>
+              </div>
+              <p class="font-body text-body-md text-on-surface font-medium">Elena Rostova · 1 Ticket (Restored)</p>
+              <p class="font-body text-body-md text-on-surface-variant">Systems &amp; Cinema Forum · 08 Dec 2026</p>
+            </article>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+  <!-- CANCELLATION CONFIRMATION DIALOG -->
+  <div id="bk-dialog" role="dialog" aria-modal="true" aria-labelledby="bk-dialog-title" class="hidden fixed inset-0 z-50 bg-obsidian/85 flex items-center justify-center p-gutter-lg">
+    <div class="w-full max-w-md bg-surface-container-low border border-outline rounded-sm p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-error uppercase">RESERVATION OVERRIDE</span>
+        <h2 id="bk-dialog-title" class="font-headline text-headline-md text-on-surface">Cancel reservation?</h2>
+      </div>
+      <p id="bk-dialog-body" class="font-body text-body-md text-on-surface-variant">
+        Cancelling this booking restores the reserved seats to active event capacity.
+      </p>
+      <div class="flex items-center justify-end gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+        <button id="bk-keep" type="button" class="px-gutter-md py-gutter-sm border border-outline text-on-surface rounded-sm font-body text-label-lg hover:bg-surface-container">Keep</button>
+        <button id="bk-confirm" type="button" class="px-gutter-md py-gutter-sm bg-error text-on-error rounded-sm font-body text-label-lg hover:opacity-90">Confirm Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
+        document.getElementById('mobile-drawer')?.classList.toggle('hidden');
+      });
+
+      const searchEl = document.getElementById('bk-search');
+      const eventEl = document.getElementById('bk-event-filter');
+      const statusEl = document.getElementById('bk-status-filter');
+      const rows = document.querySelectorAll('.bk-row');
+
+      function filterRows() {
+        const q = (searchEl?.value || '').trim().toLowerCase();
+        const ev = eventEl?.value || 'ALL';
+        const st = statusEl?.value || 'ALL';
+        rows.forEach((row) => {
+          const text = row.textContent.toLowerCase();
+          const matchQ = !q || text.includes(q);
+          const matchE = ev === 'ALL' || row.getAttribute('data-event') === ev;
+          const matchS = st === 'ALL' || row.getAttribute('data-status') === st;
+          row.classList.toggle('hidden', !(matchQ && matchE && matchS));
+        });
+      }
+
+      searchEl?.addEventListener('input', filterRows);
+      eventEl?.addEventListener('change', filterRows);
+      statusEl?.addEventListener('change', filterRows);
+
+      const dialog = document.getElementById('bk-dialog');
+      const body = document.getElementById('bk-dialog-body');
+      let pendingRef = null;
+
+      document.querySelectorAll('.bk-cancel-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          pendingRef = btn.getAttribute('data-bk-ref');
+          body.textContent = `Cancel booking #${pendingRef}? Reserved seats will be restored to event availability immediately.`;
+          dialog.classList.remove('hidden');
+        });
+      });
+
+      document.getElementById('bk-keep')?.addEventListener('click', () => {
+        dialog.classList.add('hidden');
+        pendingRef = null;
+      });
+
+      document.getElementById('bk-confirm')?.addEventListener('click', () => {
+        dialog.classList.add('hidden');
+        pendingRef = null;
+      });
+    })();
+  </script>
+
+
+</body></html>
