@@ -30,10 +30,11 @@ Eventra is a full-stack event booking assessment project with a React and TypeSc
 - [Database migrations](#database-migrations)
 - [Testing and previously verified results](#testing-and-previously-verified-results)
 - [Manual verification](#manual-verification)
+- [Test-Driven Development (TDD)](#test-driven-development-tdd)
+- [Assessment Evidence and Transparency](#assessment-evidence-and-transparency)
 - [Documentation](#documentation)
 - [Known limitations](#known-limitations)
 - [Development and contributions](#development-and-contributions)
-- [Assessment submission](#assessment-submission)
 - [My AI Usage](#my-ai-usage)
 
 ## Project overview
@@ -313,11 +314,24 @@ The following flows were manually verified in the browser, separately from the a
 
 This is not a claim that every route or every possible end-to-end journey was manually exercised.
 
+## Test-Driven Development (TDD)
+
+Test-first development was used selectively, particularly for the Seat Explorer and exploratory City Operations work; it is not claimed for every feature. The checked-in tests cover these areas, but the available Git history does not prove a complete Red-Green-Refactor sequence. See [TDD evidence](docs/TDD_EVIDENCE.md) for the actual test scope and historical limitations.
+
+## Assessment Evidence and Transparency
+
+- **Automated results:** Previously verified results are 25 backend unit tests passed, 35 backend integration tests passed, and 144 frontend tests passed across 18 files; frontend lint and production build passed. See the [test report](docs/TEST_REPORT.md). They were not rerun for this documentation update.
+- **Manual verification:** Legacy and individual-seat booking, assigned-seat labels, cancellation and seat release, and admin booking/Seat Explorer synchronization were manually checked in the browser. This was not exhaustive end-to-end verification; see the [manual verification scope](docs/TEST_REPORT.md#manual-browser-verification).
+- **TDD:** Test-first development is reported for selected work only. The [TDD evidence](docs/TDD_EVIDENCE.md) identifies source tests and explains what Git history cannot verify.
+- **Conversation exports:** The original GitHub Copilot session export is included at [`prompts/github-copilot/01-documentation-reconciliation.json`](prompts/github-copilot/01-documentation-reconciliation.json). The original ChatGPT export was requested and remained pending at the last documented update; it is not represented as submitted.
+- **Incomplete or unavailable features:** There is no payment integration, profile editing, administrator cancellation of customer bookings, or completed City Operations map integration. The current City Operations route is a limited dashboard, not a map-based operations deliverable. Geographic coordinates and booking/venue aggregate metrics are unavailable, and manual verification did not cover every route or journey.
+
 ## Documentation
 
 - [API documentation](docs/API.md) — endpoint and business-rule specification. The document labels itself planned; use the application source and local OpenAPI page to confirm runtime behavior.
 - [Architecture documentation](docs/ARCHITECTURE.md) — architecture design and planned material.
 - [Test report](docs/TEST_REPORT.md) — previously verified automated results, manual scope, and verification limits.
+- [TDD evidence](docs/TDD_EVIDENCE.md) — selected feature tests, developer-reported test-first work, and historical limits.
 - [Requirements](docs/REQUIREMENTS.md) — assessment requirements.
 - [Submission checklist](docs/SUBMISSION_CHECKLIST.md) — remaining submission evidence and artifacts.
 
@@ -326,8 +340,9 @@ This is not a claim that every route or every possible end-to-end journey was ma
 - No payment gateway is implemented.
 - There is no admin booking cancellation UI.
 - Admin profile editing is unavailable.
-- Historical, complete Red-Green-Refactor evidence is not established.
-- Complete AI conversation exports have not yet been added to `prompts/`.
+- City Operations has no completed Google Maps or other map integration; its current dashboard shows geographic and aggregate-data limitations.
+- Test-first development was selective. Git history does not establish a complete Red-Green-Refactor sequence.
+- The original Copilot export is included, but the original ChatGPT export remains pending.
 
 ## Development and contributions
 
@@ -335,10 +350,8 @@ For local development, use focused changes and the relevant unit or frontend tes
 
 Before submitting a contribution, review the changed files, keep documentation aligned with verified behavior, and include the actual test commands and results. Do not add credentials, fabricated screenshots, test output, or reconstructed conversation exports.
 
-## Assessment submission
-
-This repository is prepared for the Incubyte Event Ticket Booking assessment. Use [the submission checklist](docs/SUBMISSION_CHECKLIST.md) to review evidence and outstanding items. The screenshots in [`screenshots/`](screenshots/) are existing application captures; complete AI conversation exports remain outstanding. No complete TDD sequence is claimed.
+The [submission checklist](docs/SUBMISSION_CHECKLIST.md) tracks remaining evidence and artifacts. The screenshots in [`screenshots/`](screenshots/) are existing application captures; the original ChatGPT conversation export remains outstanding.
 
 ## My AI Usage
 
-Development involved both direct developer implementation and AI assistance from ChatGPT and GitHub Copilot with planning, implementation, troubleshooting, and testing. AI output was reviewed and checked against the project; it does not replace developer review or verification. Some AI-assisted or mixed commits contain explicit Copilot co-author trailers, while others do not. Existing Git history has been preserved and will not be rewritten to add retrospective trailers; not every AI-assisted commit has a co-author trailer. No complete Red-Green-Refactor sequence is claimed. The original ChatGPT conversation export is still pending; see [the submission checklist](docs/SUBMISSION_CHECKLIST.md).
+Development involved direct developer implementation and assistance from ChatGPT and GitHub Copilot with planning, implementation, debugging, testing, and documentation. AI-generated suggestions were reviewed and verified by a human; AI assistance does not replace human responsibility for the code or its verification. The original Copilot session export is included at [`prompts/github-copilot/01-documentation-reconciliation.json`](prompts/github-copilot/01-documentation-reconciliation.json). The original ChatGPT export was requested and remained pending at the last documented update; see [the submission checklist](docs/SUBMISSION_CHECKLIST.md). Some AI-assisted or mixed commits have explicit Copilot co-author trailers and some do not. Existing Git history is preserved and will not be rewritten to add retrospective trailers.

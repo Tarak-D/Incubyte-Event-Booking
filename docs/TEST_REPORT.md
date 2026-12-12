@@ -39,9 +39,10 @@ These manual checks are separate from automated test results; they do not imply 
 - No payment gateway is implemented or claimed.
 - Profile editing is unavailable.
 - Administrators cannot cancel customer bookings.
-- No complete TDD Red-Green-Refactor sequence is claimed.
-- Screenshots and complete AI conversation exports have not been added; see [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
+- Test-first development is reported for selected Seat Explorer and exploratory City Operations work, not the whole application. The available Git history does not establish a complete Red-Green-Refactor sequence; see [TDD_EVIDENCE.md](TDD_EVIDENCE.md).
+- The City Operations route is a limited dashboard. Google Maps integration was explored locally but not completed or included in the final deliverable; geographic coordinates and aggregate booking/capacity data are unavailable.
+- Genuine application screenshots are present in `screenshots/`. The original GitHub Copilot session export is present at `prompts/github-copilot/01-documentation-reconciliation.json`; the original ChatGPT export remained pending at the last documented update. The complete set of requested conversation exports is therefore still outstanding; see [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
 
 ## AI usage disclosure
 
-ChatGPT and GitHub Copilot assisted with planning, implementation, troubleshooting, and testing. AI-generated suggestions were reviewed and checked against the project. This report does not claim that AI output replaces developer verification.
+Development involved direct developer implementation and ChatGPT and GitHub Copilot assistance with planning, implementation, debugging, testing, and documentation. AI-generated suggestions were reviewed and human-verified; AI assistance does not replace human responsibility. The Copilot export is included, while the original ChatGPT export remained pending at the last documented update.
