@@ -5,10 +5,16 @@ import { MemoryRouter } from 'react-router-dom'
 import AppRouter from './AppRouter'
 import { AuthProvider } from './auth/AuthContext'
 import { saveSession } from './api/session'
+import { getCurrentUser, loginUser, type CurrentUser } from './api/auth'
 import { listEvents, getEvent, searchEvents, type ApiEvent } from './api/events'
 import { listMyBookings, cancelBooking } from './api/bookings'
 import { sessionExpiredEvent } from './api/session'
 
+vi.mock('./api/auth', () => ({
+  getCurrentUser: vi.fn(),
+  loginUser: vi.fn(),
+  registerCustomer: vi.fn(),
+}))
 vi.mock('./api/events', () => ({
   listEvents: vi.fn(),
   searchEvents: vi.fn(),
@@ -28,6 +34,14 @@ const events: ApiEvent[] = [
   { id: '2', event_code: 'EVT-002', name: 'Systems & Cinema Forum', venue: 'Barbican Centre', category: 'conference', event_datetime: '2027-05-22T18:00:00Z', ticket_price: '80.00', available_seats: 45 },
 ]
 
+const currentUser: CurrentUser = {
+  id: '550e8400-e29b-41d4-a716-446655440000',
+  name: 'Alex Morgan',
+  email: 'alex@example.test',
+  role: 'CUSTOMER',
+  created_at: '2026-01-15T10:00:00Z',
+}
+
 afterEach(() => {
   cleanup()
   window.sessionStorage.clear()
@@ -35,6 +49,8 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(getCurrentUser).mockResolvedValue(currentUser)
+  vi.mocked(loginUser).mockReset()
   vi.mocked(listEvents).mockResolvedValue(events)
   vi.mocked(searchEvents).mockResolvedValue(events)
   vi.mocked(getEvent).mockImplementation(async (id) => {
@@ -67,6 +83,46 @@ describe('App routes', () => {
     renderAt('/')
 
     expect(screen.getByRole('heading', { name: 'DISCOVER' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/sign-in')
+  })
+
+  it('shows Account on the homepage when a customer session is restored', () => {
+    saveSession({ accessToken: 'test-session-token', role: 'CUSTOMER' })
+    renderAt('/')
+
+    const accountLink = screen.getByRole('link', { name: 'Account' })
+    expect(accountLink).toHaveAttribute('href', '/profile')
+    expect(accountLink).toHaveClass('customer-account-button')
+    expect(accountLink.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument()
+  })
+
+  it('shows Account immediately after successful login and routes it to Profile', async () => {
+    vi.mocked(loginUser).mockResolvedValue({
+      access_token: 'test-session-token',
+      token_type: 'bearer',
+      role: 'CUSTOMER',
+    })
+    const user = userEvent.setup()
+    renderAt('/sign-in')
+
+    await user.type(screen.getByLabelText('Email Address'), 'visitor@example.test')
+    await user.type(screen.getByLabelText('Password'), 'test-password')
+    await user.click(screen.getByRole('button', { name: 'Sign In to Eventra' }))
+
+    expect(await screen.findByRole('link', { name: 'Account' })).toHaveAttribute('href', '/profile')
+    expect(screen.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument()
+  })
+
+  it('restores customer navigation after a fresh provider mount', () => {
+    const firstRender = renderAt('/')
+    expect(screen.getByRole('link', { name: 'Sign In' })).toBeInTheDocument()
+    firstRender.unmount()
+
+    saveSession({ accessToken: 'test-session-token', role: 'CUSTOMER' })
+    renderAt('/')
+
+    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/profile')
   })
 
   it('opens the matching event detail route from an API-backed card', async () => {
@@ -117,14 +173,27 @@ describe('App routes', () => {
     renderAt('/my-bookings', 'CUSTOMER')
 
     expect(screen.getByRole('heading', { name: 'My Bookings' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/profile')
     expect(await screen.findByRole('heading', { name: 'No bookings yet' })).toBeInTheDocument()
   })
 
-  it('opens the profile route without inventing customer identity', () => {
+  it('opens Profile from the authenticated Event Detail Account link', async () => {
+    const user = userEvent.setup()
+    renderAt('/events/1', 'CUSTOMER')
+
+    expect(await screen.findByRole('heading', { name: 'Analog Light Pavilion' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Account' }))
+
+    expect(await screen.findByRole('heading', { name: 'Customer Profile' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Welcome back' })).not.toBeInTheDocument()
+  })
+
+  it('shows an error when the profile API rejects an unauthenticated request', async () => {
+    vi.mocked(getCurrentUser).mockRejectedValueOnce(new Error('A valid bearer token is required.'))
     renderAt('/profile')
 
     expect(screen.getByRole('heading', { name: 'Customer Profile' })).toBeInTheDocument()
-    expect(screen.getByText('No customer profile available')).toBeInTheDocument()
+    expect(await screen.findByRole('alert', { name: 'Profile details error' })).toHaveTextContent('A valid bearer token is required.')
   })
 
   it('redirects customers away from the admin area', () => {

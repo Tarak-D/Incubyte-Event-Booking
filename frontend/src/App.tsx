@@ -12,6 +12,8 @@ import {
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from './api/client'
 import { listEvents, searchEvents, type ApiEvent } from './api/events'
+import CustomerAccountLink from './CustomerAccountLink'
+import { formatCurrency } from './utils/currency'
 import './App.css'
 
 type PriceFilter = 'ALL' | 'UNDER_50' | '50_TO_100' | 'OVER_100'
@@ -42,7 +44,6 @@ const imageForCategory: Record<string, string> = {
   theatre: '/assets/images/event_theatre_stage.jpg',
 }
 
-const formatPrice = (price: number) => `$${price.toFixed(2)}`
 const titleCase = (value: string) => value.replace(/\b\w/g, (letter) => letter.toUpperCase())
 
 function toDiscoveryEvent(event: ApiEvent): DiscoveryEvent {
@@ -201,7 +202,7 @@ function App() {
           </nav>
 
           <div className="nav-actions">
-            <a className="sign-in-link" href="/sign-in">Sign In</a>
+            <CustomerAccountLink className="sign-in-link" />
             <a className="button button-light button-small" href="#atlas">Explore Atlas</a>
           </div>
         </div>
@@ -344,7 +345,7 @@ function App() {
                   <h3>{selectedEvent.title}</h3>
                   <p>{selectedEvent.venue} · {selectedEvent.dateLabel}, {selectedEvent.time}</p>
                   <div className="preview-bottom">
-                    <div><strong>{formatPrice(selectedEvent.price)}</strong><small>{selectedEvent.seats} seats available</small></div>
+                    <div><strong>{formatCurrency(selectedEvent.price)}</strong><small>{selectedEvent.seats} seats available</small></div>
                     <Link className="button button-primary button-small" to={`/events/${selectedEvent.id}`}>Explore Event <ArrowRight size={15} /></Link>
                   </div>
                 </article>
@@ -404,7 +405,7 @@ function App() {
                   <div><span>VENUE</span><b>{selectedEvent.venue}</b></div>
                 </div>
                 <div className="featured-action">
-                  <div><span>TICKET PRICE</span><strong>{formatPrice(selectedEvent.price)}</strong></div>
+                  <div><span>TICKET PRICE</span><strong>{formatCurrency(selectedEvent.price)}</strong></div>
                   <Link className="button button-primary" to={`/events/${selectedEvent.id}`}>Explore Event <ArrowRight size={17} /></Link>
                 </div>
               </div>
@@ -438,9 +439,9 @@ function App() {
                 <span className="sr-only">Filter by price</span>
                 <select value={priceFilter} onChange={(event) => setPriceFilter(event.target.value as PriceFilter)}>
                   <option value="ALL">Any Price</option>
-                  <option value="UNDER_50">Under $50</option>
-                  <option value="50_TO_100">$50 – $100</option>
-                  <option value="OVER_100">$100+</option>
+                  <option value="UNDER_50">Under ₹50</option>
+                  <option value="50_TO_100">₹50 – ₹100</option>
+                  <option value="OVER_100">₹100+</option>
                 </select>
               </label>
               <label>
@@ -487,7 +488,7 @@ function App() {
                     <h3>{event.title}</h3>
                     <p>{event.venue}</p>
                     <div className="event-card-footer">
-                      <strong>{formatPrice(event.price)}</strong>
+                      <strong>{formatCurrency(event.price)}</strong>
                       <Link to={`/events/${event.id}`}>View Event <ArrowRight size={14} /></Link>
                     </div>
                   </div>

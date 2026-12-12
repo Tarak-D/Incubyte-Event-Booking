@@ -244,6 +244,116 @@
   display: none;
 }
 
+.customer-booking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.customer-booking-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border: 1px solid var(--eventra-border);
+  border-radius: 2px;
+  padding: 18px;
+  background: #181b26;
+}
+
+.customer-booking-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.customer-booking-copy h2,
+.customer-booking-copy p {
+  margin: 0;
+}
+
+.customer-booking-copy h2 {
+  font-family: var(--font-display-family);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.customer-booking-copy p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--eventra-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.customer-booking-copy p svg {
+  flex: 0 0 auto;
+}
+
+.customer-booking-status {
+  border: 1px solid var(--eventra-border);
+  border-radius: 2px;
+  padding: 3px 7px;
+  color: var(--eventra-white);
+  font-family: var(--font-label-family);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.customer-booking-status.status-cancelled {
+  border-color: var(--eventra-coral);
+  color: #ffaaa1;
+}
+
+.customer-cancel-button {
+  display: inline-flex;
+  min-height: 36px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--eventra-coral);
+  border-radius: 2px;
+  padding: 7px 11px;
+  color: #ffe8e5;
+  background: #321d22;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.customer-cancel-button svg {
+  color: #ff8a80;
+}
+
+.customer-cancel-button:hover:not(:disabled) {
+  border-color: #ff8a80;
+  color: #fff;
+  background: #51242a;
+}
+
+.customer-cancel-button:active:not(:disabled) {
+  background: #6a2528;
+  transform: translateY(1px);
+}
+
+.customer-cancel-button:focus-visible {
+  outline: 2px solid #ffaaa1;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgb(240 68 56 / 24%);
+}
+
+.customer-cancel-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .customer-empty-state {
   display: flex;
   min-height: 270px;
@@ -442,17 +552,6 @@
   white-space: nowrap;
 }
 
-.profile-preview-badge {
-  align-self: flex-start;
-  border: 1px solid var(--eventra-blue);
-  border-radius: 2px;
-  padding: 4px 7px;
-  color: #dce1ff;
-  font-family: var(--font-label-family);
-  font-size: 9px;
-  letter-spacing: 0.06em;
-}
-
 .profile-detail-list {
   display: flex;
   flex-direction: column;
@@ -509,11 +608,44 @@
   line-height: 1.55;
 }
 
+.profile-booking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-booking-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-bottom: 1px solid var(--eventra-border);
+  padding-bottom: 8px;
+}
+
+.profile-booking-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.profile-booking-item strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.profile-booking-item span,
+.profile-booking-item small {
+  color: var(--eventra-muted);
+  font-size: 11px;
+}
+
 .profile-section-description {
   margin-top: -6px;
 }
 
-.profile-form {
+.profile-readonly-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
@@ -552,19 +684,8 @@
   box-shadow: 0 0 0 1px var(--eventra-blue);
 }
 
-.profile-input[aria-invalid='true'] {
-  border-color: var(--eventra-coral);
-}
-
-.profile-field-error {
-  color: #ff8a80;
-  font-size: 12px;
-}
-
-.profile-form-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: flex-end;
+.profile-input[readonly] {
+  cursor: default;
 }
 
 .profile-action-button {
@@ -625,69 +746,51 @@
   color: #ff8a80;
 }
 
-.profile-preferences {
-  display: flex;
-  flex-direction: column;
-}
-
-.profile-preference {
+.profile-feature-notice {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1px solid var(--eventra-border);
-  padding-block: 12px;
-  cursor: pointer;
+  border: 1px solid var(--eventra-border);
+  border-radius: 2px;
+  padding: 15px 16px;
+  background: var(--eventra-obsidian);
 }
 
-.profile-preference:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.profile-preference-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.profile-preference-copy strong {
+.profile-feature-notice p {
+  margin: 0;
+  color: var(--eventra-muted);
   font-size: 13px;
-  font-weight: 500;
+  line-height: 1.5;
 }
 
-.profile-preference-copy span {
-  color: var(--eventra-muted);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.profile-preference input {
-  width: 18px;
-  height: 18px;
+.profile-coming-soon {
   flex: 0 0 auto;
-  accent-color: var(--eventra-blue);
-}
-
-.profile-password-form {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.profile-contact-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 20px;
+  border: 1px solid var(--eventra-border);
+  border-radius: 2px;
+  padding: 4px 7px;
   color: var(--eventra-muted);
-  font-size: 12px;
+  font-family: var(--font-label-family);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-.profile-contact-note span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.profile-password-unavailable {
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.profile-lock-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--eventra-border);
+  border-radius: 50%;
+  color: var(--eventra-muted);
+  background: #181b26;
 }
 
 @media (max-width: 1000px) {
@@ -768,6 +871,13 @@
     padding: 24px 18px;
   }
 
+  .customer-booking-card {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    padding: 15px;
+  }
+
   .customer-area-footer-inner {
     align-items: flex-start;
     flex-direction: column;
@@ -779,16 +889,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .profile-form,
-  .profile-password-form {
+  .profile-readonly-fields {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .profile-form-actions {
-    grid-column: auto;
-  }
-
-  .profile-form-actions .profile-action-button {
-    width: 100%;
   }
 }

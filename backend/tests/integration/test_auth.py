@@ -189,6 +189,65 @@ def test_login_returns_valid_access_token(
     assert token
 
 
+def test_get_me_returns_authenticated_user_fields_without_password_hash(
+    client: TestClient,
+    cleanup_users: list[str],
+) -> None:
+    email = f"Profile-{uuid4().hex}@example.com"
+    cleanup_users.append(email)
+    registration = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Registered Customer",
+            "email": email,
+            "password": "Secure-password-123",
+        },
+    )
+    assert registration.status_code == 201
+
+    login = client.post(
+        "/api/auth/login",
+        json={"email": email, "password": "Secure-password-123"},
+    )
+    assert login.status_code == 200
+
+    response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    registered_user = registration.json()
+    assert set(body) == {"id", "name", "email", "role", "created_at"}
+    assert body == {
+        "id": registered_user["id"],
+        "name": "Registered Customer",
+        "email": email.casefold(),
+        "role": "CUSTOMER",
+        "created_at": registered_user["created_at"],
+    }
+    assert "password" not in body
+    assert "password_hash" not in body
+
+
+def test_get_me_requires_authentication(client: TestClient) -> None:
+    response = client.get("/api/auth/me")
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "UNAUTHENTICATED"
+
+
+def test_get_me_rejects_invalid_access_token(client: TestClient) -> None:
+    response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": "Bearer invalid.token.value"},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "INVALID_TOKEN"
+
+
 def test_token_validation_and_role_authorization(
     protected_client: TestClient,
     cleanup_users: list[str],

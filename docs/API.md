@@ -162,9 +162,39 @@ Example:
 - `422` validation failure.
 - `401` invalid credentials.
 
+### 3. GET /api/auth/me
+
+- **Description:** Return the authenticated user's account details.
+- **Authentication:** Required; Bearer access token.
+- **Required role:** Authenticated `CUSTOMER` or `ADMIN`.
+- **Path parameters:** None.
+- **Query parameters:** None.
+- **Request headers:** `Authorization: Bearer <access_token>`
+- **Request JSON:** None.
+
+**Success:** `200 OK`
+
+Returns the existing `UserResponse` fields:
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "name": "Alex Smith",
+  "email": "alex@example.com",
+  "role": "CUSTOMER",
+  "created_at": "2026-12-11T10:30:00Z"
+}
+```
+
+The response does not include a password or password hash.
+
+**Relevant errors:** `401 Unauthorized` for a missing, invalid, or expired access token.
+
 ## 4. Event endpoints
 
-### 3. POST /api/events
+`ticket_price` and `total_price` are decimal amounts (serialized as decimal strings in JSON). The API does not convert or currency-format these values; the frontend formats them as Indian Rupees (INR) for display.
+
+### 4. POST /api/events
 
 - **Description:** Create a new event.
 - **Authentication:** Required.
@@ -209,7 +239,7 @@ Example:
 
 **Relevant errors:** `401`, `403`, `422`, `409`.
 
-### 4. GET /api/events
+### 5. GET /api/events
 
 - **Description:** Return all upcoming events.
 - **Authentication:** Required under the assessment's protected Events grouping.
@@ -240,7 +270,7 @@ Example:
 
 **Relevant errors:** `401`.
 
-### 5. GET /api/events/search
+### 6. GET /api/events/search
 
 - **Description:** Search events by name, venue, category, date range, or price range.
 - **Authentication:** Required under the assessment's protected Events grouping.
@@ -281,7 +311,7 @@ GET /api/events/search?name=cloud&category=conference&start_date=2027-02-01&end_
 
 **Relevant errors:** `401`, `422`.
 
-### 6. PUT /api/events/{id}
+### 7. PUT /api/events/{id}
 
 - **Description:** Update an existing event.
 - **Authentication:** Required.
@@ -328,7 +358,7 @@ All event fields are required for this contract:
 
 **Relevant errors:** `401`, `403`, `404`, `422`, `409`.
 
-### 7. DELETE /api/events/{id}
+### 8. DELETE /api/events/{id}
 
 - **Description:** Delete an event as an Admin operation.
 - **Authentication:** Required.
@@ -346,7 +376,7 @@ No response body is returned. Deletion must use a safe referential-integrity pol
 
 ## 5. Booking endpoints
 
-### 8. POST /api/events/{id}/book
+### 9. POST /api/events/{id}/book
 
 - **Description:** Book one or more tickets for an event.
 - **Authentication:** Required.
@@ -386,7 +416,7 @@ No response body is returned. Deletion must use a safe referential-integrity pol
 **Relevant errors:** `401`, `403`, `404`, `422`, `409`.
 Use `409` for insufficient seats and for past or started event conflicts.
 
-### 9. POST /api/events/{id}/add-seats
+### 10. POST /api/events/{id}/add-seats
 
 - **Description:** Add seats to an event.
 - **Authentication:** Required.
@@ -416,7 +446,7 @@ Use `409` for insufficient seats and for past or started event conflicts.
 
 **Relevant errors:** `401`, `403`, `404`, `422`, `409`.
 
-### 10. GET /api/bookings/me
+### 11. GET /api/bookings/me
 
 - **Description:** Return the authenticated user's bookings.
 - **Authentication:** Required.
@@ -450,7 +480,7 @@ Use `409` for insufficient seats and for past or started event conflicts.
 
 **Relevant errors:** `401`.
 
-### 11. POST /api/bookings/{id}/cancel
+### 12. POST /api/bookings/{id}/cancel
 
 - **Description:** Cancel a booking owned by the authenticated user.
 - **Authentication:** Required.

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import CustomerAccountLink from './CustomerAccountLink'
 import './CustomerArea.css'
 
 interface CustomerAreaLayoutProps {
@@ -33,7 +34,7 @@ function CustomerAreaLayout({ activePage, children }: CustomerAreaLayoutProps) {
           </nav>
 
           <div className="customer-area-actions">
-            <Link className="customer-area-signin" to="/sign-in">Sign In</Link>
+            <CustomerAccountLink className="customer-area-signin" />
             <Link className="customer-area-explore" to="/#atlas">
               Explore Atlas <ArrowUpRight size={14} aria-hidden="true" />
             </Link>

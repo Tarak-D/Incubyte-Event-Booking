@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowUpRight, CalendarClock, Info, Ticket } from 'lucide-react'
+import { ArrowUpRight, CalendarClock, CircleX, Info, Ticket } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { cancelBooking, listMyBookings, type Booking } from './api/bookings'
 import { getApiErrorMessage } from './api/client'
+import { formatCurrency } from './utils/currency'
 import CustomerAreaLayout from './CustomerAreaLayout'
 
 type BookingTab = 'upcoming' | 'past'
-
-function formatPrice(value: string) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(value))
-}
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
@@ -21,16 +18,24 @@ function MyBookings() {
   const [isLoading, setIsLoading] = useState(true)
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [refreshError, setRefreshError] = useState('')
+  const [cancellationError, setCancellationError] = useState('')
   const [notice, setNotice] = useState('')
   const [now] = useState(() => Date.now())
 
-  const refreshBookings = useCallback(async () => {
+  const refreshBookings = useCallback(async (afterCancellation = false) => {
     setIsLoading(true)
     setError('')
+    setRefreshError('')
     try {
       setBookings(await listMyBookings())
     } catch (requestError) {
-      setError(getApiErrorMessage(requestError, 'Your bookings could not be loaded.'))
+      const message = getApiErrorMessage(requestError, 'Your bookings could not be loaded.')
+      if (afterCancellation) {
+        setRefreshError(message)
+      } else {
+        setError(message)
+      }
     } finally {
       setIsLoading(false)
     }
@@ -64,15 +69,28 @@ function MyBookings() {
   }, [bookings, now])
 
   async function handleCancel(booking: Booking) {
+    const confirmed = window.confirm(`Cancel your booking for "${booking.event.name}"?`)
+    if (!confirmed) return
+
     setPendingId(booking.id)
     setError('')
+    setRefreshError('')
+    setCancellationError('')
     setNotice('')
     try {
       const result = await cancelBooking(booking.id)
+      if (result.status !== 'cancelled') {
+        setCancellationError('Eventra did not confirm that the booking was cancelled.')
+        return
+      }
+
+      setBookings((current) => current.map((item) => (
+        item.id === booking.id ? { ...item, status: result.status } : item
+      )))
       setNotice(`Booking cancelled. ${result.tickets_restored} ticket${result.tickets_restored === 1 ? '' : 's'} returned to availability.`)
-      await refreshBookings()
+      await refreshBookings(true)
     } catch (requestError) {
-      setError(getApiErrorMessage(requestError, 'The booking could not be cancelled.'))
+      setCancellationError(getApiErrorMessage(requestError, 'The booking could not be cancelled.'))
     } finally {
       setPendingId(null)
     }
@@ -135,9 +153,8 @@ function MyBookings() {
         role="tabpanel"
         aria-labelledby={`booking-tab-${activeTab}`}
       >
-        {isLoading ? (
-          <div className="customer-empty-state" role="status">Loading your bookings…</div>
-        ) : error ? (
+        {isLoading && <div className="customer-empty-state" role="status">Loading your bookings…</div>}
+        {!isLoading && error && (
           <div className="customer-empty-state" role="alert">
             <h2>Booking history could not be loaded</h2>
             <p>{error}</p>
@@ -145,11 +162,27 @@ function MyBookings() {
               Try again
             </button>
           </div>
-        ) : notice ? (
+        )}
+        {cancellationError && (
+          <p className="profile-alert profile-alert-error" role="alert">
+            <Info size={16} aria-hidden="true" />
+            <span>Cancellation failed. {cancellationError}</span>
+          </p>
+        )}
+        {notice && (
           <p className="profile-alert" role="status"><Info size={16} aria-hidden="true" />{notice}</p>
-        ) : null}
+        )}
+        {!isLoading && refreshError && (
+          <div className="customer-empty-state" role="alert">
+            <h2>Booking history could not be refreshed.</h2>
+            <p>{refreshError}</p>
+            <button className="customer-primary-link" type="button" onClick={() => void refreshBookings(true)}>
+              Retry booking history
+            </button>
+          </div>
+        )}
 
-        {!isLoading && !error && !notice && visibleBookings.length === 0 && (
+        {!isLoading && !error && !refreshError && !notice && visibleBookings.length === 0 && (
           <div className="customer-empty-state">
             <span className="customer-empty-icon"><Ticket size={30} aria-hidden="true" /></span>
             <h2>{bookings.length === 0 ? 'No bookings yet' : 'No bookings in this section'}</h2>
@@ -160,7 +193,7 @@ function MyBookings() {
           </div>
         )}
 
-        {!isLoading && !error && visibleBookings.length > 0 && (
+        {!isLoading && !error && !refreshError && visibleBookings.length > 0 && (
           <div className="customer-booking-list">
             {visibleBookings.map((booking) => {
               const isCancellable = booking.status === 'confirmed' &&
@@ -172,16 +205,18 @@ function MyBookings() {
                     <h2>{booking.event.name}</h2>
                     <p><CalendarClock size={15} aria-hidden="true" />{formatDate(booking.event.event_datetime)}</p>
                     <p>{booking.tickets} ticket{booking.tickets === 1 ? '' : 's'} · Booked {formatDate(booking.booked_at)}</p>
-                    <p>Total paid at booking: {formatPrice(booking.total_price)}</p>
+                    <p>Total paid at booking: {formatCurrency(booking.total_price)}</p>
                     <strong className={`customer-booking-status status-${booking.status}`}>{booking.status}</strong>
                   </div>
                   {isCancellable && (
                     <button
+                      aria-label={`Cancel booking for ${booking.event.name}`}
                       className="customer-cancel-button"
                       type="button"
                       disabled={pendingId === booking.id}
                       onClick={() => void handleCancel(booking)}
                     >
+                      <CircleX size={15} aria-hidden="true" />
                       {pendingId === booking.id ? 'Cancelling…' : 'Cancel Booking'}
                     </button>
                   )}

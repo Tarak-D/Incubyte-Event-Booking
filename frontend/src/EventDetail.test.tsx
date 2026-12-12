@@ -1,7 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import EventDetail from './EventDetail'
 import { AuthProvider } from './auth/AuthContext'
 import { saveSession } from './api/session'
@@ -21,6 +21,21 @@ const event: ApiEvent = {
   event_datetime: '2027-05-21T19:30:00Z',
   ticket_price: '85.00',
   available_seats: 18,
+}
+
+const secondEvent: ApiEvent = {
+  ...event,
+  id: 'event-2',
+  event_code: 'EVT-002',
+  name: 'Analog Light Pavilion',
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((resolvePromise) => {
+    resolve = resolvePromise
+  })
+  return { promise, resolve }
 }
 
 afterEach(() => {
@@ -47,6 +62,23 @@ function renderEvent(path: string, authenticated = true) {
   )
 }
 
+function renderNavigableEvent(path: string) {
+  saveSession({ accessToken: 'customer-token', role: 'CUSTOMER' })
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <nav>
+          <Link to="/events/event-2">Open second event</Link>
+        </nav>
+        <Routes>
+          <Route path="/events/:eventId" element={<EventDetail />} />
+          <Route path="/sign-in" element={<p>Sign-in destination</p>} />
+        </Routes>
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+}
+
 describe('Event detail and booking', () => {
   it('renders event details and backend-provided live availability', async () => {
     renderEvent('/events/event-1')
@@ -55,7 +87,7 @@ describe('Event detail and booking', () => {
     expect(screen.getByRole('heading', { name: 'About the experience' })).toBeInTheDocument()
     expect(screen.getByText(event.venue)).toBeInTheDocument()
     expect(screen.getByText('18 SEATS AVAILABLE')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Book Tickets · $85.00' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Book Tickets · ₹85.00' })).toBeEnabled()
   })
 
   it('updates totals and rejects non-whole or unavailable quantities', async () => {
@@ -66,7 +98,7 @@ describe('Event detail and booking', () => {
     await user.click(screen.getByRole('button', { name: 'Increase ticket quantity' }))
 
     expect(quantity).toHaveValue(2)
-    expect(screen.getByRole('button', { name: 'Book Tickets · $170.00' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Book Tickets · ₹170.00' })).toBeEnabled()
 
     await user.clear(quantity)
     await user.type(quantity, '19')
@@ -96,10 +128,10 @@ describe('Event detail and booking', () => {
     renderEvent('/events/event-1')
 
     await user.click(await screen.findByRole('button', { name: 'Increase ticket quantity' }))
-    await user.click(screen.getByRole('button', { name: 'Book Tickets · $170.00' }))
+    await user.click(screen.getByRole('button', { name: 'Book Tickets · ₹170.00' }))
 
     expect(createBooking).toHaveBeenCalledWith(event.id, 2)
-    expect(await screen.findByRole('status')).toHaveTextContent('Booking confirmed for 2 tickets. Total: $170.00.')
+    expect(await screen.findByRole('status')).toHaveTextContent('Booking confirmed for 2 tickets. Total: ₹170.00.')
     expect(screen.getByText('16 SEATS AVAILABLE')).toBeInTheDocument()
   })
 
@@ -118,9 +150,9 @@ describe('Event detail and booking', () => {
     const user = userEvent.setup()
     renderEvent('/events/event-1')
 
-    await user.click(await screen.findByRole('button', { name: 'Book Tickets · $85.00' }))
+    await user.click(await screen.findByRole('button', { name: 'Book Tickets · ₹85.00' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Booking confirmed for 1 ticket. Total: $85.00.')
+    expect(await screen.findByRole('status')).toHaveTextContent('Booking confirmed for 1 ticket. Total: ₹85.00.')
     expect(screen.getByRole('alert')).toHaveTextContent('Booking confirmed, but availability could not be refreshed.')
   })
 
@@ -128,7 +160,7 @@ describe('Event detail and booking', () => {
     const user = userEvent.setup()
     renderEvent('/events/event-1', false)
 
-    await user.click(await screen.findByRole('button', { name: 'Sign In to Book · $85.00' }))
+    await user.click(await screen.findByRole('button', { name: 'Sign In to Book · ₹85.00' }))
     expect(await screen.findByText('Sign-in destination')).toBeInTheDocument()
     expect(createBooking).not.toHaveBeenCalled()
   })
@@ -139,5 +171,64 @@ describe('Event detail and booking', () => {
 
     expect(await screen.findByRole('heading', { name: 'Event not found.' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Back to Eventra Atlas/ })).toHaveAttribute('href', '/#atlas')
+  })
+
+  it('hides the previous event and booking controls while loading a different route event', async () => {
+    const pendingEvent = deferred<ApiEvent>()
+    vi.mocked(getEvent)
+      .mockResolvedValueOnce(event)
+      .mockReturnValueOnce(pendingEvent.promise)
+    const user = userEvent.setup()
+    renderNavigableEvent('/events/event-1')
+
+    expect(await screen.findByRole('heading', { name: event.name })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Open second event' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading event details')
+    expect(screen.queryByRole('heading', { name: event.name })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Book Tickets/ })).not.toBeInTheDocument()
+
+    pendingEvent.resolve(secondEvent)
+    expect(await screen.findByRole('heading', { name: secondEvent.name })).toBeInTheDocument()
+  })
+
+  it('does not show or book the previous event when the new route event fails to load', async () => {
+    vi.mocked(getEvent)
+      .mockResolvedValueOnce(event)
+      .mockRejectedValueOnce(new Error('This event is no longer available.'))
+    const user = userEvent.setup()
+    renderNavigableEvent('/events/event-1')
+
+    expect(await screen.findByRole('heading', { name: event.name })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Open second event' }))
+
+    expect(await screen.findByRole('heading', { name: 'Event not found.' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('This event is no longer available.')
+    expect(screen.queryByRole('heading', { name: event.name })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Book Tickets/ })).not.toBeInTheDocument()
+    expect(createBooking).not.toHaveBeenCalled()
+  })
+
+  it('ignores an older event response that resolves after the current route event', async () => {
+    const olderEventRequest = deferred<ApiEvent>()
+    const currentEventRequest = deferred<ApiEvent>()
+    vi.mocked(getEvent)
+      .mockReturnValueOnce(olderEventRequest.promise)
+      .mockReturnValueOnce(currentEventRequest.promise)
+    const user = userEvent.setup()
+    renderNavigableEvent('/events/event-1')
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading event details')
+    await user.click(screen.getByRole('link', { name: 'Open second event' }))
+    currentEventRequest.resolve(secondEvent)
+
+    expect(await screen.findByRole('heading', { name: secondEvent.name })).toBeInTheDocument()
+    await act(async () => {
+      olderEventRequest.resolve(event)
+      await olderEventRequest.promise
+    })
+
+    expect(screen.getByRole('heading', { name: secondEvent.name })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: event.name })).not.toBeInTheDocument()
   })
 })

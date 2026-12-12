@@ -43,7 +43,7 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>, code = 'E
   fireEvent.change(screen.getByLabelText('Event Date *'), { target: { value: '2027-01-15' } })
   fireEvent.change(screen.getByLabelText('Start Time *'), { target: { value: '20:30' } })
   fireEvent.change(screen.getByLabelText('End Time *'), { target: { value: '22:00' } })
-  await user.type(screen.getByLabelText('Ticket Price ($) *'), '42.50')
+  await user.type(screen.getByLabelText('Ticket Price (₹) *'), '42.50')
   await user.type(screen.getByLabelText('Total Seat Capacity *'), '120')
 }
 
@@ -90,8 +90,8 @@ describe('AdminPublishEvent', () => {
     const user = userEvent.setup()
     renderPublishPage()
     await fillValidForm(user)
-    await user.clear(screen.getByLabelText('Ticket Price ($) *'))
-    await user.type(screen.getByLabelText('Ticket Price ($) *'), '0')
+    await user.clear(screen.getByLabelText('Ticket Price (₹) *'))
+    await user.type(screen.getByLabelText('Ticket Price (₹) *'), '0')
     await user.clear(screen.getByLabelText('Total Seat Capacity *'))
     await user.type(screen.getByLabelText('Total Seat Capacity *'), '12.5')
 
@@ -131,7 +131,7 @@ describe('AdminPublishEvent', () => {
     expect(preview.getByText('Riverlight Hall · Southbank')).toBeInTheDocument()
     expect(preview.getByText('A locally previewed arts experience.')).toBeInTheDocument()
     expect(preview.getByText('2027-01-15 · 20:30–22:00')).toBeInTheDocument()
-    expect(preview.getByText('$42.50')).toBeInTheDocument()
+    expect(preview.getByText('₹42.50')).toBeInTheDocument()
     expect(preview.getByText('120 SEATS')).toBeInTheDocument()
   }, 10000)
 

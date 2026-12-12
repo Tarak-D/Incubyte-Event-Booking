@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
+import { AuthProvider } from './auth/AuthContext'
 import { listEvents, searchEvents, type ApiEvent } from './api/events'
 
 vi.mock('./api/events', () => ({
@@ -37,7 +38,9 @@ beforeEach(() => {
 function renderHomepage() {
   return render(
     <MemoryRouter>
-      <App />
+      <AuthProvider>
+        <App />
+      </AuthProvider>
     </MemoryRouter>,
   )
 }
@@ -49,6 +52,7 @@ describe('Discovery homepage', () => {
     expect(screen.getByRole('heading', { name: 'DISCOVER' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'THE CULTURE INDEX' })).toBeInTheDocument()
     expect(await screen.findByText('(5 EVENTS)')).toBeInTheDocument()
+    expect(screen.getAllByText('₹35.00').length).toBeGreaterThan(0)
     expect(screen.getByRole('img', { name: /Aerial night view of illuminated city boulevards/i })).toBeInTheDocument()
     expect((await screen.findAllByRole('heading', { name: 'Analog Light Pavilion' })).length).toBeGreaterThan(1)
   })

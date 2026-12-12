@@ -14,6 +14,8 @@ import { createBooking } from './api/bookings'
 import { getApiErrorMessage } from './api/client'
 import { getEvent, type ApiEvent } from './api/events'
 import { useAuth } from './auth/useAuth'
+import CustomerAccountLink from './CustomerAccountLink'
+import { formatCurrency } from './utils/currency'
 import './App.css'
 import './EventDetail.css'
 
@@ -26,39 +28,39 @@ const imageForCategory: Record<string, string> = {
   theatre: '/assets/images/event_theatre_stage.jpg',
 }
 
-function formatPrice(value: string) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(value))
-}
+type EventRequestState =
+  | { eventId: string; status: 'loaded'; event: ApiEvent }
+  | { eventId: string; status: 'error'; message: string }
 
 function EventDetail() {
   const { eventId } = useParams()
-  const [event, setEvent] = useState<ApiEvent | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
+  const [requestState, setRequestState] = useState<EventRequestState | null>(null)
 
   useEffect(() => {
-    let active = true
-    async function loadEvent() {
-      if (!eventId) {
-        setLoadError('Event not found.')
-        setIsLoading(false)
-        return
-      }
-      setIsLoading(true)
-      setLoadError('')
-      try {
-        const result = await getEvent(eventId)
-        if (active) setEvent(result)
-      } catch (error) {
-        if (active) setLoadError(getApiErrorMessage(error, 'Event details could not be loaded.'))
-      } finally {
-        if (active) setIsLoading(false)
-      }
-    }
+    if (!eventId) return
 
-    void loadEvent()
+    let active = true
+    getEvent(eventId)
+      .then((result) => {
+        if (active) setRequestState({ eventId, status: 'loaded', event: result })
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setRequestState({
+            eventId,
+            status: 'error',
+            message: getApiErrorMessage(error, 'Event details could not be loaded.'),
+          })
+        }
+      })
+
     return () => { active = false }
   }, [eventId])
+
+  const currentRequest = requestState?.eventId === eventId ? requestState : null
+  const event = currentRequest?.status === 'loaded' ? currentRequest.event : null
+  const loadError = currentRequest?.status === 'error' ? currentRequest.message : ''
+  const isLoading = Boolean(eventId) && !currentRequest
 
   useEffect(() => {
     document.title = event ? `${event.name} — EVENTRA` : 'Event details — EVENTRA'
@@ -143,7 +145,7 @@ function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
     try {
       const booking = await createBooking(event.id, quantity)
       setConfirmation(
-        `Booking confirmed for ${booking.tickets} ticket${booking.tickets === 1 ? '' : 's'}. Total: ${formatPrice(booking.total_price)}.`,
+        `Booking confirmed for ${booking.tickets} ticket${booking.tickets === 1 ? '' : 's'}. Total: ${formatCurrency(booking.total_price)}.`,
       )
       try {
         const refreshed = await getEvent(event.id)
@@ -183,7 +185,7 @@ function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
             <Link to="/profile">Profile</Link>
           </nav>
           <div className="nav-actions">
-            <Link className="sign-in-link" to="/sign-in">{session ? 'Account' : 'Sign In'}</Link>
+            <CustomerAccountLink className="sign-in-link" />
             <Link className="button button-light button-small" to="/#atlas">Explore Atlas</Link>
           </div>
         </div>
@@ -244,7 +246,7 @@ function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
               <div className="booking-price-header">
                 <div>
                   <span>STANDARD ADMISSION</span>
-                  <strong className="ticket-unit-price">{formatPrice(event.ticket_price)}</strong>
+                  <strong className="ticket-unit-price">{formatCurrency(event.ticket_price)}</strong>
                   <small>/ ticket</small>
                 </div>
                 <span className={`availability-badge${soldOut ? ' sold-out' : ''}`} aria-live="polite">
@@ -292,12 +294,12 @@ function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
               <div className="booking-summary" aria-live="polite">
                 <span className="booking-summary-title">BOOKING SUMMARY</span>
                 <div className="summary-row">
-                  <span>{quantity} × Standard Admission ({formatPrice(event.ticket_price)})</span>
-                  <strong>{formatPrice(String(total))}</strong>
+                  <span>{quantity} × Standard Admission ({formatCurrency(event.ticket_price)})</span>
+                  <strong>{formatCurrency(total)}</strong>
                 </div>
                 <div className="summary-total">
                   <span>TOTAL</span>
-                  <strong>{formatPrice(String(total))}</strong>
+                  <strong>{formatCurrency(total)}</strong>
                 </div>
               </div>
               <button
@@ -312,8 +314,8 @@ function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
                     : session && !customerAccess
                       ? 'Customer Account Required'
                       : !customerAccess
-                        ? `Sign In to Book · ${formatPrice(String(total))}`
-                        : `Book Tickets · ${formatPrice(String(total))}`}
+                        ? `Sign In to Book · ${formatCurrency(total)}`
+                        : `Book Tickets · ${formatCurrency(total)}`}
                 {!soldOut && !isBooking && <ArrowRight size={17} aria-hidden="true" />}
               </button>
               {!session && <p className="booking-demo-notice">SIGN IN WITH A CUSTOMER ACCOUNT TO RESERVE TICKETS.</p>}

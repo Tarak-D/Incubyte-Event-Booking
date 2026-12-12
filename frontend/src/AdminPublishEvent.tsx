@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { createEvent, type EventWritePayload } from './api/events'
 import { getApiErrorMessage } from './api/client'
+import { formatCurrency } from './utils/currency'
 import AdminLayout from './AdminLayout'
 
 type EventCategory = 'Music' | 'Arts' | 'Technology' | 'Theatre' | 'Sports'
@@ -119,7 +120,7 @@ function formatPrice(value: string) {
   const price = Number(value)
   if (!value.trim() || !Number.isFinite(price) || price <= 0) return '—'
 
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price)
+  return formatCurrency(price)
 }
 
 function AdminPublishEvent() {
@@ -389,7 +390,7 @@ function AdminPublishEvent() {
 
             <div className="admin-publish-fields admin-publish-two-fields">
               <label className="admin-publish-field" htmlFor="publish-price">
-                <span>Ticket Price ($) *</span>
+                <span>Ticket Price (₹) *</span>
                 <input
                   id="publish-price"
                   type="number"

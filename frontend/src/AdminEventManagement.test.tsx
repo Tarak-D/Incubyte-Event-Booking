@@ -45,6 +45,7 @@ describe('AdminEventManagement', () => {
     expect(await screen.findByRole('heading', { name: 'Event Inventory Studio' })).toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /EVT-001.*Nocturne Symphony/ })).toBeInTheDocument()
+    expect(screen.getAllByText('₹85.00').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Live availability').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Bookings / capacity unavailable').length).toBeGreaterThan(0)
     expect(listEvents).toHaveBeenCalledOnce()

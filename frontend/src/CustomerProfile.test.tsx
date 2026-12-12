@@ -1,82 +1,192 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import CustomerProfile from './CustomerProfile'
+import { AuthProvider } from './auth/AuthContext'
+import { getCurrentUser, type CurrentUser } from './api/auth'
+import { listMyBookings, type Booking } from './api/bookings'
+import { saveSession } from './api/session'
+
+vi.mock('./api/auth', () => ({
+  getCurrentUser: vi.fn(),
+  loginUser: vi.fn(),
+  registerCustomer: vi.fn(),
+}))
+vi.mock('./api/bookings', () => ({
+  listMyBookings: vi.fn(),
+  cancelBooking: vi.fn(),
+  createBooking: vi.fn(),
+}))
+
+const currentUser: CurrentUser = {
+  id: '550e8400-e29b-41d4-a716-446655440000',
+  name: 'Alex Morgan',
+  email: 'alex@example.test',
+  role: 'CUSTOMER',
+  created_at: '2026-01-15T10:00:00Z',
+}
+
+const booking: Booking = {
+  id: 'booking-1',
+  user_id: currentUser.id,
+  event_id: 'event-1',
+  event: {
+    id: 'event-1',
+    event_code: 'EVT-001',
+    name: 'Nocturne Symphony',
+    event_datetime: '2027-05-21T19:30:00Z',
+  },
+  tickets: 2,
+  total_price: '170.00',
+  booked_at: '2026-03-01T10:00:00Z',
+  status: 'confirmed',
+}
+
+const cancelledBooking: Booking = {
+  ...booking,
+  id: 'booking-2',
+  event_id: 'event-2',
+  event: {
+    ...booking.event,
+    id: 'event-2',
+    event_code: 'EVT-002',
+    name: 'Midnight Chamber',
+  },
+  status: 'cancelled',
+}
 
 afterEach(() => {
   cleanup()
   window.sessionStorage.clear()
 })
 
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(getCurrentUser).mockResolvedValue(currentUser)
+  vi.mocked(listMyBookings).mockResolvedValue([])
+})
+
 function renderProfile() {
+  saveSession({ accessToken: 'profile-test-token', role: 'CUSTOMER' })
   return render(
     <MemoryRouter>
-      <CustomerProfile />
+      <AuthProvider>
+        <CustomerProfile />
+      </AuthProvider>
     </MemoryRouter>,
   )
 }
 
 describe('CustomerProfile', () => {
-  it('does not display fictional customer data', () => {
+  it('shows the authenticated customer name, email, role, and shortened ID', async () => {
     renderProfile()
 
-    expect(screen.getByText('No customer profile available')).toBeInTheDocument()
-    expect(screen.getByText('Account details are not loaded')).toBeInTheDocument()
-    expect(screen.queryByText(/Claire Vance|claire\.vance@/i)).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Full Name')).toHaveValue('')
-    expect(screen.getByLabelText('Email Address')).toHaveValue('')
+    expect(await screen.findByRole('heading', { name: currentUser.name })).toBeInTheDocument()
+    expect(screen.getByText(currentUser.email)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Full Name' })).toHaveValue(currentUser.name)
+    expect(screen.getByRole('textbox', { name: 'Full Name' })).toHaveAttribute('readonly')
+    expect(screen.getByRole('textbox', { name: 'Email Address' })).toHaveValue(currentUser.email)
+    expect(screen.getByRole('textbox', { name: 'Email Address' })).toHaveAttribute('readonly')
+    expect(screen.getAllByText('Customer')).toHaveLength(2)
+    expect(screen.getByText('550e8400…')).toBeInTheDocument()
+    expect(screen.queryByText('No customer profile available')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Preview Profile Changes' })).not.toBeInTheDocument()
   })
 
-  it('validates profile fields and clearly marks edits as local only', async () => {
+  it('loads booking history from the authenticated bookings API', async () => {
+    vi.mocked(listMyBookings).mockResolvedValue([booking, cancelledBooking])
+    renderProfile()
+
+    expect(await screen.findByText('Nocturne Symphony')).toBeInTheDocument()
+    expect(screen.getAllByText('2 tickets · ₹170.00')).toHaveLength(2)
+    expect(screen.getByText('confirmed')).toBeInTheDocument()
+    expect(screen.getByText('Midnight Chamber')).toBeInTheDocument()
+    expect(screen.getByText('cancelled')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Open My Bookings/ })).toHaveAttribute('href', '/my-bookings')
+  })
+
+  it('shows separate loading state for profile details', async () => {
+    let resolveProfile: (user: CurrentUser) => void = () => undefined
+    vi.mocked(getCurrentUser).mockImplementation(() => new Promise((resolve) => {
+      resolveProfile = resolve
+    }))
+    renderProfile()
+
+    expect(screen.getByRole('status', { name: 'Profile loading' })).toHaveTextContent('Loading profile details')
+    resolveProfile(currentUser)
+    expect(await screen.findByRole('heading', { name: currentUser.name })).toBeInTheDocument()
+  })
+
+  it('retries profile errors independently of booking history', async () => {
+    vi.mocked(getCurrentUser)
+      .mockRejectedValueOnce(new Error('Profile service unavailable.'))
+      .mockResolvedValueOnce(currentUser)
     const user = userEvent.setup()
     renderProfile()
 
-    await user.click(screen.getByRole('button', { name: 'Preview Profile Changes' }))
-    expect(screen.getByText('Name is required.')).toBeInTheDocument()
-    expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument()
+    expect(await screen.findByRole('alert', { name: 'Profile details error' })).toHaveTextContent('Profile service unavailable.')
+    expect(await screen.findByText(/No bookings yet/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Retry profile' }))
 
-    const nameInput = screen.getByLabelText('Full Name')
-    await user.click(nameInput)
-    await user.paste('Sample Person')
-    const emailInput = screen.getByLabelText('Email Address')
-    await user.click(emailInput)
-    await user.paste('person@example.test')
-    await user.click(screen.getByRole('button', { name: 'Preview Profile Changes' }))
-
-    expect(screen.getByRole('status')).toHaveTextContent('Changes were not saved or sent to a service.')
-    expect(screen.getByText('Sample Person')).toBeInTheDocument()
-    expect(screen.getByText('LOCAL PREVIEW · NOT SAVED')).toBeInTheDocument()
-    expect(window.sessionStorage.length).toBe(0)
+    expect(await screen.findByRole('heading', { name: currentUser.name })).toBeInTheDocument()
+    expect(getCurrentUser).toHaveBeenCalledTimes(2)
+    expect(listMyBookings).toHaveBeenCalledOnce()
   })
 
-  it('keeps preference choices transient and labelled as a preview', async () => {
+  it('shows separate loading state for booking history', async () => {
+    let resolveBookings: (result: Booking[]) => void = () => undefined
+    vi.mocked(listMyBookings).mockImplementation(() => new Promise((resolve) => {
+      resolveBookings = resolve
+    }))
+    renderProfile()
+
+    expect(await screen.findByRole('heading', { name: currentUser.name })).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Booking history loading' })).toHaveTextContent('Loading booking history')
+    resolveBookings([booking])
+    expect(await screen.findByText('Nocturne Symphony')).toBeInTheDocument()
+  })
+
+  it('retries booking history errors independently of profile details', async () => {
+    vi.mocked(listMyBookings)
+      .mockRejectedValueOnce(new Error('Booking service unavailable.'))
+      .mockResolvedValueOnce([booking])
     const user = userEvent.setup()
     renderProfile()
 
-    await user.click(screen.getByRole('checkbox', { name: /Booking & Schedule Alerts/ }))
+    expect(await screen.findByRole('alert', { name: 'Booking history error' })).toHaveTextContent('Booking service unavailable.')
+    expect(await screen.findByRole('heading', { name: currentUser.name })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Retry bookings' }))
 
-    expect(screen.getByRole('status')).toHaveTextContent('local preview only and are not saved')
-    expect(window.sessionStorage.length).toBe(0)
+    expect(await screen.findByText('Nocturne Symphony')).toBeInTheDocument()
+    expect(listMyBookings).toHaveBeenCalledTimes(2)
+    expect(getCurrentUser).toHaveBeenCalledOnce()
   })
 
-  it('validates password inputs and does not claim an update', async () => {
-    const user = userEvent.setup()
+  it('shows profile editing as unavailable and keeps identity fields read-only', async () => {
     renderProfile()
 
-    await user.type(screen.getByLabelText('Current Password'), 'old-password')
-    await user.type(screen.getByLabelText('New Password'), 'new-password')
-    await user.type(screen.getByLabelText('Confirm Password'), 'different-password')
-    await user.click(screen.getByRole('button', { name: 'Preview Password Change' }))
+    expect(await screen.findByText('Profile editing is coming soon.')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Full Name' })).toHaveAttribute('readonly')
+    expect(screen.getByRole('textbox', { name: 'Email Address' })).toHaveAttribute('readonly')
+    expect(screen.queryByRole('button', { name: /Preview Profile Changes/ })).not.toBeInTheDocument()
+  })
 
-    expect(screen.getByText('New passwords do not match.')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('no password was changed')
+  it('shows account preferences as unavailable without editable controls', async () => {
+    renderProfile()
 
-    await user.clear(screen.getByLabelText('Confirm Password'))
-    await user.type(screen.getByLabelText('Confirm Password'), 'new-password')
-    await user.click(screen.getByRole('button', { name: 'Preview Password Change' }))
+    expect(await screen.findByText('Account preferences are not available yet.')).toBeInTheDocument()
+    expect(screen.getByText('Coming Soon')).toBeInTheDocument()
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+  })
 
-    expect(screen.getByRole('status')).toHaveTextContent('No password was changed or sent.')
-    expect(window.sessionStorage.length).toBe(0)
+  it('shows password management as unavailable without password inputs or preview controls', async () => {
+    renderProfile()
+
+    expect(await screen.findByText('Password management will be available in a future update.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Current Password')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('New Password')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Confirm Password')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Preview Password Change/ })).not.toBeInTheDocument()
   })
 })
