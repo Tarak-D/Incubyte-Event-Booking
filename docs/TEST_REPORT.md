@@ -2,20 +2,30 @@
 
 ## Automated results
 
-The implementation handoff previously reported 26 passing backend tests and 76 passing frontend tests across 13 files. The frontend count below differs because a later verification run timed out one test.
-
-| Area | Latest observed result | Command/check |
-|---|---|---|
-| Backend automated tests | **26 passed**, 1 deprecation warning | `python -m pytest` from `backend` |
-| Frontend automated tests | **75 passed, 1 failed** across 13 files; `CustomerProfile.test.tsx` timed out after 5 seconds in “validates profile fields and clearly marks edits as local only” | `npm run test` from `frontend` |
+| Area | Latest recorded result | Command/check |
+|---|---:|---|
+| Backend automated tests | **26 passed**, 1 third-party deprecation warning | `python -m pytest` from `backend` |
+| Frontend automated tests | 76 passed across 13 files, after the test adjustment | `npm run test` from `frontend` |
+| Focused profile validation test | Passed after adjustment (575 ms test time) | `npm run test -- --reporter=verbose --testNamePattern="validates profile fields" src/CustomerProfile.test.tsx` |
 | Frontend lint | Passed | `npm run lint` |
 | Frontend production build | Passed | `npm run build` |
 | Alembic migration consistency | Passed; no new upgrade operations detected | `python -m alembic check` |
 | Backend dependency consistency | Passed; no broken requirements | `python -m pip check` |
-| Python compilation | Passed | `python -m compileall -q app tests` |
-| Documentation whitespace | Passed | Checked the newly created Markdown files |
+| Git whitespace check | Passed | `git diff --check` |
 
-The 26/76 results are previously reported; the latest results above came from the delayed verification run and are not an all-green frontend test result. Resolve the timeout and rerun the frontend suite before claiming all tests pass.
+Frontend commands were run with the installed Node 26.13.0 runtime. The installed jsdom 31 dependency resolves to undici 8.14.1, which requires Node `>=22.19.0`; under the default Node 20 runtime Vitest workers failed to start, so that run is not counted as a test result.
+
+An earlier isolated auth run failed in `test_registration_creates_normalized_customer_without_exposing_hash`: the registration route's database lookup (`app/api/routes/auth.py`, `Session.scalar`) raised `psycopg.errors.ConnectionTimeout` because PostgreSQL/Docker was unavailable. After PostgreSQL became healthy, the complete backend suite passed, confirming the earlier failure was environmental. No backend code was changed.
+
+The integration test fixture uses the configured `DATABASE_URL` (database `eventra`) through the application's global `SessionLocal`; it does not provision or override an isolated test database or wrap each test in a rollback transaction. `cleanup_users` deletes test-created users by unique normalized email after each test, but teardown also requires the same database to be available. Do not run these integration tests against a shared or production database.
+
+## Customer profile timeout investigation
+
+A previous full-suite run recorded 75 passing tests and a 5-second timeout in `CustomerProfile.test.tsx` while validating profile changes. In this investigation, the test passed under Node 26 both before and after the adjustment (885 ms before, 575 ms after); the full suite also passed 76/76 before and after. Thus the original timeout was not reproducible on the supported runtime and no component defect was established.
+
+The test was doing per-character `user.type` simulation for two values although it asserts form validation and local preview submission, not keyboard-by-key behavior. It now uses user-event paste operations, preserving the existing validation, preview, and non-persistence assertions while reducing unnecessary simulated keystrokes.
+
+This sequence does **not** establish a complete, reproducible TDD Red-Green-Refactor cycle: the earlier Red is a recorded full-suite timeout, but it could not be reproduced in the supported runtime before the test-only optimization. Do not claim stronger TDD evidence than this.
 
 ## Manual and end-to-end verification
 

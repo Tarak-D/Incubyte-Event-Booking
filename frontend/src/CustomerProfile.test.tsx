@@ -36,8 +36,12 @@ describe('CustomerProfile', () => {
     expect(screen.getByText('Name is required.')).toBeInTheDocument()
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument()
 
-    await user.type(screen.getByLabelText('Full Name'), 'Sample Person')
-    await user.type(screen.getByLabelText('Email Address'), 'person@example.test')
+    const nameInput = screen.getByLabelText('Full Name')
+    await user.click(nameInput)
+    await user.paste('Sample Person')
+    const emailInput = screen.getByLabelText('Email Address')
+    await user.click(emailInput)
+    await user.paste('person@example.test')
     await user.click(screen.getByRole('button', { name: 'Preview Profile Changes' }))
 
     expect(screen.getByRole('status')).toHaveTextContent('Changes were not saved or sent to a service.')
