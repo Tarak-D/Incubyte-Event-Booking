@@ -15,9 +15,9 @@
 
 - [x] README documents project setup, isolated integration-test setup, current feature scope, limitations, and AI usage.
 - [x] Test report records the latest automated results, manual checks, migration scope, and verification limits.
-- [ ] Add genuine application screenshots to `screenshots/`. Keep this item open until real files are present.
-- [ ] Add complete, genuine AI conversation exports to `prompts/` if required by the assessment. Keep this item open until actual exports are added; do not fabricate or reconstruct them.
+- [x] Include the genuine application screenshots in `screenshots/` (20 screenshots are present and committed).
+- [ ] Provide both genuine AI conversation exports if required by the assessment. The original GitHub Copilot session export is present at `prompts/github-copilot/01-documentation-reconciliation.json`; the original ChatGPT export is still pending. Keep this item open until both exports are available; do not fabricate or reconstruct them.
 
 ## AI usage disclosure
 
-ChatGPT and GitHub Copilot assisted with planning, implementation, troubleshooting, and testing. The README and test report disclose this assistance; neither claims complete TDD evidence or substitutes AI output for developer verification.
+Development involved both direct developer implementation and GitHub Copilot assistance; ChatGPT also assisted with planning, implementation, troubleshooting, and testing. Some AI-assisted or mixed commits contain explicit Copilot co-author trailers, while others do not. Existing Git history has been preserved and will not be rewritten to add retrospective trailers; not every AI-assisted commit has a co-author trailer. AI output does not replace developer review or verification. The original ChatGPT conversation export is still pending, and complete historical Red-Green-Refactor evidence is not established.
