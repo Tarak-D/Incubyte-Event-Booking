@@ -1,13 +1,15 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ApiError
 from app.models.booking import Booking, BookingStatus
-from app.models.event import Event
+from app.models.booking_seat import BookingSeat
+from app.models.event import Event, EventBookingMode
+from app.models.seat import Seat
 from app.schemas.events import EventSearchQuery, EventWrite
 
 MAX_SEAT_COUNT = 2_147_483_647
@@ -99,18 +101,41 @@ def update_event(
     values: EventWrite,
 ) -> Event:
     event = get_event_for_update(session, event_id)
-    confirmed_tickets = session.scalar(
-        select(func.coalesce(func.sum(Booking.tickets), 0)).where(
-            Booking.event_id == event_id,
-            Booking.status == BookingStatus.CONFIRMED,
+    if event.booking_mode == EventBookingMode.ASSIGNED_SEATS:
+        available_seats = session.scalar(
+            select(func.count(Seat.id))
+            .outerjoin(
+                BookingSeat,
+                and_(
+                    BookingSeat.seat_id == Seat.id,
+                    BookingSeat.released_at.is_(None),
+                ),
+            )
+            .where(
+                Seat.event_id == event_id,
+                Seat.retired_at.is_(None),
+                BookingSeat.seat_id.is_(None),
+            )
         )
-    )
-    if values.available_seats < int(confirmed_tickets or 0):
-        raise ApiError(
-            409,
-            "SEAT_CAPACITY_BELOW_BOOKED",
-            "Available seats cannot be reduced below confirmed ticket quantities.",
+        if values.available_seats != int(available_seats or 0):
+            raise ApiError(
+                409,
+                "SEAT_AVAILABILITY_MANAGED_BY_LAYOUT",
+                "Available seats for this event are managed by its individual seat layout.",
+            )
+    else:
+        confirmed_tickets = session.scalar(
+            select(func.coalesce(func.sum(Booking.tickets), 0)).where(
+                Booking.event_id == event_id,
+                Booking.status == BookingStatus.CONFIRMED,
+            )
         )
+        if values.available_seats < int(confirmed_tickets or 0):
+            raise ApiError(
+                409,
+                "SEAT_CAPACITY_BELOW_BOOKED",
+                "Available seats cannot be reduced below confirmed ticket quantities.",
+            )
 
     for field, value in values.model_dump().items():
         setattr(event, field, value)
@@ -129,12 +154,19 @@ def delete_event(session: Session, event_id: UUID) -> None:
             "EVENT_HAS_BOOKING_HISTORY",
             "Events with booking history cannot be deleted.",
         )
+    session.execute(delete(Seat).where(Seat.event_id == event_id))
     session.delete(event)
     session.flush()
 
 
 def add_seats(session: Session, event_id: UUID, seats: int) -> Event:
     event = get_event_for_update(session, event_id)
+    if event.booking_mode == EventBookingMode.ASSIGNED_SEATS:
+        raise ApiError(
+            409,
+            "INDIVIDUAL_SEATS_REQUIRED",
+            "Add individual seats through the event seat layout.",
+        )
     if event.available_seats + seats > MAX_SEAT_COUNT:
         raise ApiError(
             409,

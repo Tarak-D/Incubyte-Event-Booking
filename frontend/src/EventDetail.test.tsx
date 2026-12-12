@@ -6,10 +6,15 @@ import EventDetail from './EventDetail'
 import { AuthProvider } from './auth/AuthContext'
 import { saveSession } from './api/session'
 import { createBooking } from './api/bookings'
-import { getEvent } from './api/events'
+import { getEvent, getEventSeatLayout, type EventSeatLayout } from './api/events'
 import type { ApiEvent } from './api/events'
 
-vi.mock('./api/events', () => ({ getEvent: vi.fn(), listEvents: vi.fn(), searchEvents: vi.fn() }))
+vi.mock('./api/events', () => ({
+  getEvent: vi.fn(),
+  getEventSeatLayout: vi.fn(),
+  listEvents: vi.fn(),
+  searchEvents: vi.fn(),
+}))
 vi.mock('./api/bookings', () => ({ createBooking: vi.fn(), listMyBookings: vi.fn(), cancelBooking: vi.fn() }))
 
 const event: ApiEvent = {
@@ -21,6 +26,7 @@ const event: ApiEvent = {
   event_datetime: '2027-05-21T19:30:00Z',
   ticket_price: '85.00',
   available_seats: 18,
+  booking_mode: 'legacy_aggregate',
 }
 
 const secondEvent: ApiEvent = {
@@ -28,6 +34,23 @@ const secondEvent: ApiEvent = {
   id: 'event-2',
   event_code: 'EVT-002',
   name: 'Analog Light Pavilion',
+}
+
+const assignedEvent: ApiEvent = {
+  ...event,
+  booking_mode: 'assigned_seats',
+  available_seats: 2,
+}
+
+const assignedLayout: EventSeatLayout = {
+  event_id: assignedEvent.id,
+  booking_mode: 'assigned_seats',
+  seats: [
+    { id: 'seat-a1', row_label: 'A', seat_number: 1, status: 'available' },
+    { id: 'seat-a2', row_label: 'A', seat_number: 2, status: 'available' },
+    { id: 'seat-a3', row_label: 'A', seat_number: 3, status: 'booked' },
+    { id: 'seat-b1', row_label: 'B', seat_number: 1, status: 'retired' },
+  ],
 }
 
 function deferred<T>() {
@@ -120,6 +143,7 @@ describe('Event detail and booking', () => {
       total_price: '170.00',
       booked_at: '2026-03-01T10:00:00Z',
       status: 'confirmed',
+      seats: [],
     })
     vi.mocked(getEvent)
       .mockResolvedValueOnce(event)
@@ -135,6 +159,70 @@ describe('Event detail and booking', () => {
     expect(screen.getByText('16 SEATS AVAILABLE')).toBeInTheDocument()
   })
 
+  it('loads real numbered seats, allows multiple selection, and books selected seat IDs', async () => {
+    vi.mocked(getEvent).mockResolvedValue(assignedEvent)
+    vi.mocked(getEventSeatLayout).mockResolvedValue(assignedLayout)
+    vi.mocked(createBooking).mockResolvedValue({
+      id: 'booking-seat-1',
+      user_id: 'customer-1',
+      event_id: assignedEvent.id,
+      event: {
+        id: assignedEvent.id,
+        event_code: assignedEvent.event_code,
+        name: assignedEvent.name,
+        event_datetime: assignedEvent.event_datetime,
+      },
+      tickets: 2,
+      total_price: '170.00',
+      booked_at: '2026-03-01T10:00:00Z',
+      status: 'confirmed',
+      seats: [
+        { seat_id: 'seat-a1', row_label: 'A', seat_number: 1 },
+        { seat_id: 'seat-a2', row_label: 'A', seat_number: 2 },
+      ],
+    })
+    const user = userEvent.setup()
+    renderEvent('/events/event-1')
+
+    await user.click(await screen.findByRole('button', { name: 'Seat A1, available' }))
+    await user.click(screen.getByRole('button', { name: 'Seat A2, available' }))
+
+    expect(screen.getByRole('button', { name: 'Seat A3, booked' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Seat B1, retired' })).toBeDisabled()
+    expect(screen.getByText('A1, A2 (2 × ₹85.00)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reserve Seats · ₹170.00' }))
+
+    expect(createBooking).toHaveBeenCalledWith(assignedEvent.id, ['seat-a1', 'seat-a2'])
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Booking confirmed for A1, A2. Total: ₹170.00.',
+    )
+  })
+
+  it('refreshes seat availability and reports a 409-style unavailable-seat conflict', async () => {
+    vi.mocked(getEvent).mockResolvedValue(assignedEvent)
+    vi.mocked(getEventSeatLayout)
+      .mockResolvedValueOnce(assignedLayout)
+      .mockResolvedValueOnce({
+        ...assignedLayout,
+        seats: assignedLayout.seats.map((seat) => (
+          seat.id === 'seat-a1' ? { ...seat, status: 'booked' } : seat
+        )),
+      })
+    vi.mocked(createBooking).mockRejectedValue(
+      new Error('One or more selected seats are no longer available.'),
+    )
+    const user = userEvent.setup()
+    renderEvent('/events/event-1')
+
+    await user.click(await screen.findByRole('button', { name: 'Seat A1, available' }))
+    await user.click(screen.getByRole('button', { name: 'Reserve Seats · ₹85.00' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'One or more selected seats are no longer available.',
+    )
+    expect(await screen.findByRole('button', { name: 'Seat A1, booked' })).toBeDisabled()
+  })
+
   it('keeps the successful booking confirmation if the availability refresh fails', async () => {
     vi.mocked(createBooking).mockResolvedValue({
       id: 'booking-1',
@@ -145,6 +233,7 @@ describe('Event detail and booking', () => {
       total_price: '85.00',
       booked_at: '2026-03-01T10:00:00Z',
       status: 'confirmed',
+      seats: [],
     })
     vi.mocked(getEvent).mockResolvedValueOnce(event).mockRejectedValueOnce(new Error('Refresh failed'))
     const user = userEvent.setup()

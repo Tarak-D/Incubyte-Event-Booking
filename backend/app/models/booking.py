@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from datetime import datetime
 from decimal import Decimal
 from enum import Enum
@@ -65,3 +67,6 @@ class Booking(Base):
         default=BookingStatus.CONFIRMED,
     )
     event: Mapped[Event] = relationship(lazy="joined")
+    seat_assignments: Mapped[list[BookingSeat]] = relationship(
+        back_populates="booking"
+    )

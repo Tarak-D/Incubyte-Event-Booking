@@ -4,8 +4,8 @@ Eventra is a full-stack event ticket booking assessment project. It combines a R
 
 ## Features
 
-- Customer registration, sign-in, event discovery/search, ticket booking, booking history, and cancellation.
-- Admin event management and seat-inventory operations.
+- Customer registration, sign-in, event discovery/search, legacy quantity booking, numbered-seat selection, booking history, and cancellation.
+- Admin event publishing and inventory, booking ledger, and individual-seat inventory operations.
 - JWT authentication with CUSTOMER and ADMIN roles.
 - Transactional booking and cancellation rules to protect seat availability.
 
@@ -69,17 +69,30 @@ npm run lint
 npm run build
 ```
 
-Run backend checks from `backend`:
+Run backend unit tests from `backend`:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\python.exe -m alembic check
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m compileall -q app tests
+.\.venv\Scripts\python.exe -m pytest tests\unit -q --confcutdir=tests\unit
 ```
+
+Backend integration tests must use the dedicated test PostgreSQL service, not `backend/.env` or the development database. From the repository root, create a local `.env.test` from `.env.test.example` and replace both password placeholders with the same random test-only password. Then start and migrate the isolated service:
+
+```powershell
+docker compose -p eventra-seat-test --env-file .env.test -f docker-compose.test.yml up -d --wait
+.\backend\migrate-test-database.ps1
+.\backend\run-integration-tests.ps1 tests/integration
+```
+
+The integration runner validates `TEST_DATABASE_URL` and refuses targets other than the isolated `eventra_seat_test` database on localhost port `55432`. Migration `20261212_03` was applied and verified on that test database only. Never point integration tests at a shared or production database.
 
 See [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the recorded results and verification limits.
 
+## Verification scope and limitations
+
+Automated backend and frontend results, the isolated migration result, and the manually verified browser flows are summarized in [docs/TEST_REPORT.md](docs/TEST_REPORT.md). Manual checks covered legacy aggregate booking; individual-seat booking, assigned seat labels in My Bookings, cancellation and seat release; and the Admin Booking Operations ledger with Seat Explorer synchronization. This does not claim that every possible end-to-end journey was exercised.
+
+The project does not implement a payment gateway, profile editing, or administrator cancellation of customer bookings.
+
 ## My AI Usage
 
-ChatGPT was used for requirements discussion and planning; GitHub Copilot assisted with implementation, troubleshooting, tests, and review. For the profile-test timeout investigation, the failure was not reproducible with the supported Node runtime; the test was streamlined to use paste events for its form-preview purpose, then the frontend suite, lint, and build passed. A later auth-test connection timeout was traced to unavailable PostgreSQL/Docker; after PostgreSQL was restored, the complete backend suite passed (26 tests, one third-party deprecation warning). AI output was reviewed against the project and is not a substitute for human verification. The latest integration commit includes a Copilot co-author trailer. Complete conversation exports have not yet been added to `prompts/`; see [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md).
+ChatGPT and GitHub Copilot assisted with planning, implementation, troubleshooting, and testing. Their output was reviewed and verified against the project; AI assistance does not replace human review. No complete TDD Red-Green-Refactor sequence is claimed. Genuine AI conversation exports have not yet been added; see [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md).

@@ -41,6 +41,7 @@ const booking: Booking = {
   total_price: '170.00',
   booked_at: '2026-03-01T10:00:00Z',
   status: 'confirmed',
+  seats: [],
 }
 
 const cancelledBooking: Booking = {

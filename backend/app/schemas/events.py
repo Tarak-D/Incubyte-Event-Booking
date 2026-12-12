@@ -1,10 +1,19 @@
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
+from enum import Enum
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    field_validator,
+    model_validator,
+)
 
 from app.core.identity import normalize_event_code
+from app.models.event import EventBookingMode
 
 
 class EventWrite(BaseModel):
@@ -56,6 +65,7 @@ class EventResponse(BaseModel):
     event_datetime: datetime
     ticket_price: Decimal
     available_seats: int
+    booking_mode: EventBookingMode
 
 
 class AddSeatsRequest(BaseModel):
@@ -66,6 +76,64 @@ class AddSeatsRequest(BaseModel):
 
 class AddSeatsResponse(BaseModel):
     id: UUID
+    available_seats: int
+
+
+class SeatStatus(str, Enum):
+    AVAILABLE = "available"
+    BOOKED = "booked"
+    RETIRED = "retired"
+
+
+class SeatLayoutEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    row_label: str = Field(min_length=1, max_length=16)
+    seat_number: StrictInt = Field(gt=0, le=2_147_483_647)
+
+    @field_validator("row_label")
+    @classmethod
+    def normalize_row_label(cls, value: str) -> str:
+        normalized = value.strip().upper()
+        if not normalized:
+            raise ValueError("Row label must not be empty.")
+        if len(normalized) > 16:
+            raise ValueError("Row label must not exceed 16 characters.")
+        return normalized
+
+
+class SeatLayoutWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    seats: list[SeatLayoutEntry] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def require_unique_seats(self) -> "SeatLayoutWrite":
+        seat_keys = [
+            (seat.row_label, seat.seat_number)
+            for seat in self.seats
+        ]
+        if len(seat_keys) != len(set(seat_keys)):
+            raise ValueError("Row labels and seat numbers must be unique.")
+        return self
+
+
+class EventSeatResponse(BaseModel):
+    id: UUID
+    row_label: str
+    seat_number: int
+    status: SeatStatus
+
+
+class EventSeatLayoutResponse(BaseModel):
+    event_id: UUID
+    booking_mode: EventBookingMode
+    seats: list[EventSeatResponse]
+
+
+class SeatRemovalResponse(BaseModel):
+    seat_id: UUID
+    retired: bool
     available_seats: int
 
 

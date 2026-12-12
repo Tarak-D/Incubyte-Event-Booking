@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import AdminEventManagement from './AdminEventManagement'
 import { deleteEvent, listEvents, updateEvent, type ApiEvent } from './api/events'
+import { AuthProvider } from './auth/AuthContext'
 
 vi.mock('./api/events', () => ({
   listEvents: vi.fn(),
@@ -15,10 +16,10 @@ vi.mock('./api/events', () => ({
 }))
 
 const events: ApiEvent[] = [
-  { id: 'event-1', event_code: 'EVT-001', name: 'Nocturne Symphony', venue: 'Barbican Hall', category: 'Music', event_datetime: '2027-05-21T19:30:00Z', ticket_price: '85.00', available_seats: 18 },
-  { id: 'event-2', event_code: 'EVT-002', name: 'Analog Light Pavilion', venue: 'Tate Modern', category: 'Arts', event_datetime: '2027-05-22T18:00:00Z', ticket_price: '70.00', available_seats: 12 },
-  { id: 'event-3', event_code: 'EVT-003', name: 'Systems & Cinema Forum', venue: 'BFI Southbank', category: 'Technology', event_datetime: '2027-05-23T09:30:00Z', ticket_price: '145.00', available_seats: 34 },
-  { id: 'event-4', event_code: 'EVT-004', name: 'Thames Midnight 10K', venue: 'Peninsula Pier', category: 'Sports', event_datetime: '2027-05-24T21:00:00Z', ticket_price: '35.00', available_seats: 84 },
+  { id: 'event-1', event_code: 'EVT-001', name: 'Nocturne Symphony', venue: 'Barbican Hall', category: 'Music', event_datetime: '2027-05-21T19:30:00Z', ticket_price: '85.00', available_seats: 18, booking_mode: 'legacy_aggregate' },
+  { id: 'event-2', event_code: 'EVT-002', name: 'Analog Light Pavilion', venue: 'Tate Modern', category: 'Arts', event_datetime: '2027-05-22T18:00:00Z', ticket_price: '70.00', available_seats: 12, booking_mode: 'legacy_aggregate' },
+  { id: 'event-3', event_code: 'EVT-003', name: 'Systems & Cinema Forum', venue: 'BFI Southbank', category: 'Technology', event_datetime: '2027-05-23T09:30:00Z', ticket_price: '145.00', available_seats: 34, booking_mode: 'legacy_aggregate' },
+  { id: 'event-4', event_code: 'EVT-004', name: 'Thames Midnight 10K', venue: 'Peninsula Pier', category: 'Sports', event_datetime: '2027-05-24T21:00:00Z', ticket_price: '35.00', available_seats: 84, booking_mode: 'legacy_aggregate' },
 ]
 
 afterEach(cleanup)
@@ -33,7 +34,9 @@ beforeEach(() => {
 function renderInventory() {
   return render(
     <MemoryRouter>
-      <AdminEventManagement />
+      <AuthProvider>
+        <AdminEventManagement />
+      </AuthProvider>
     </MemoryRouter>,
   )
 }

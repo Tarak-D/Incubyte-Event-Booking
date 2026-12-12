@@ -205,6 +205,9 @@ function MyBookings() {
                     <h2>{booking.event.name}</h2>
                     <p><CalendarClock size={15} aria-hidden="true" />{formatDate(booking.event.event_datetime)}</p>
                     <p>{booking.tickets} ticket{booking.tickets === 1 ? '' : 's'} · Booked {formatDate(booking.booked_at)}</p>
+                    {booking.seats.length > 0 && (
+                      <p>Seats: {booking.seats.map((seat) => `${seat.row_label}${seat.seat_number}`).join(', ')}</p>
+                    )}
                     <p>Total paid at booking: {formatCurrency(booking.total_price)}</p>
                     <strong className={`customer-booking-status status-${booking.status}`}>{booking.status}</strong>
                   </div>

@@ -1,5 +1,8 @@
 import api from './client'
 
+export type EventBookingMode = 'legacy_aggregate' | 'assigned_seats'
+export type SeatStatus = 'available' | 'booked' | 'retired'
+
 export interface ApiEvent {
   id: string
   event_code: string
@@ -8,6 +11,31 @@ export interface ApiEvent {
   category: string
   event_datetime: string
   ticket_price: string
+  available_seats: number
+  booking_mode: EventBookingMode
+}
+
+export interface EventSeat {
+  id: string
+  row_label: string
+  seat_number: number
+  status: SeatStatus
+}
+
+export interface EventSeatLayout {
+  event_id: string
+  booking_mode: EventBookingMode
+  seats: EventSeat[]
+}
+
+export interface SeatLayoutEntry {
+  row_label: string
+  seat_number: number
+}
+
+export interface SeatRemovalResponse {
+  seat_id: string
+  retired: boolean
   available_seats: number
 }
 
@@ -31,8 +59,41 @@ export interface EventWritePayload {
   available_seats: number
 }
 
+export interface AddSeatsResponse {
+  id: string
+  available_seats: number
+}
+
 export async function listEvents(): Promise<ApiEvent[]> {
   const response = await api.get<ApiEvent[]>('/api/events')
+  return response.data
+}
+
+export async function addEventSeats(eventId: string, seats: number): Promise<AddSeatsResponse> {
+  const response = await api.post<AddSeatsResponse>(`/api/events/${eventId}/add-seats`, { seats })
+  return response.data
+}
+
+export async function getEventSeatLayout(eventId: string): Promise<EventSeatLayout> {
+  const response = await api.get<EventSeatLayout>(`/api/events/${eventId}/seats`)
+  return response.data
+}
+
+export async function configureEventSeats(
+  eventId: string,
+  seats: SeatLayoutEntry[],
+): Promise<EventSeatLayout> {
+  const response = await api.put<EventSeatLayout>(`/api/events/${eventId}/seats`, { seats })
+  return response.data
+}
+
+export async function removeEventSeat(
+  eventId: string,
+  seatId: string,
+): Promise<SeatRemovalResponse> {
+  const response = await api.delete<SeatRemovalResponse>(
+    `/api/events/${eventId}/seats/${seatId}`,
+  )
   return response.data
 }
 

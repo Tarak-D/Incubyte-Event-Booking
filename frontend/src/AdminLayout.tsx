@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import CustomerAccountLink from './CustomerAccountLink'
 import './Admin.css'
 
 interface AdminLayoutProps {
@@ -122,6 +123,7 @@ function AdminLayout({ activePage, title, headerAction, children }: AdminLayoutP
           </div>
           <div className="admin-topbar-actions">
             {headerAction}
+            <CustomerAccountLink className="admin-account-menu" variant="admin-workspace" />
             <span className="admin-preview-badge">AUTHENTICATED ADMIN</span>
           </div>
         </header>

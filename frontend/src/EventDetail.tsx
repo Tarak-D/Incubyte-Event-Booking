@@ -12,7 +12,13 @@ import {
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createBooking } from './api/bookings'
 import { getApiErrorMessage } from './api/client'
-import { getEvent, type ApiEvent } from './api/events'
+import {
+  getEvent,
+  getEventSeatLayout,
+  type ApiEvent,
+  type EventSeat,
+  type EventSeatLayout,
+} from './api/events'
 import { useAuth } from './auth/useAuth'
 import CustomerAccountLink from './CustomerAccountLink'
 import { formatCurrency } from './utils/currency'
@@ -31,6 +37,23 @@ const imageForCategory: Record<string, string> = {
 type EventRequestState =
   | { eventId: string; status: 'loaded'; event: ApiEvent }
   | { eventId: string; status: 'error'; message: string }
+
+type SeatLayoutState =
+  | { status: 'loading' }
+  | { status: 'loaded'; layout: EventSeatLayout }
+  | { status: 'error'; message: string }
+
+function groupSeatsByRow(seats: EventSeat[]): [string, EventSeat[]][] {
+  const rows = new Map<string, EventSeat[]>()
+  for (const seat of seats) {
+    rows.set(seat.row_label, [...(rows.get(seat.row_label) ?? []), seat])
+  }
+  return [...rows.entries()].sort(([left], [right]) => left.localeCompare(right))
+}
+
+function seatLabel(seat: Pick<EventSeat, 'row_label' | 'seat_number'>): string {
+  return `${seat.row_label}${seat.seat_number}`
+}
 
 function EventDetail() {
   const { eventId } = useParams()
@@ -91,6 +114,9 @@ function EventDetail() {
 
 function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
   const [event, setEvent] = useState(initialEvent)
+  const [seatLayoutState, setSeatLayoutState] = useState<SeatLayoutState | null>(null)
+  const [selectedSeatIds, setSelectedSeatIds] = useState<string[]>([])
+  const [seatLayoutRetry, setSeatLayoutRetry] = useState(0)
   const [quantity, setQuantity] = useState(1)
   const [quantityInput, setQuantityInput] = useState('1')
   const [quantityError, setQuantityError] = useState('')
@@ -101,13 +127,47 @@ function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
   const navigate = useNavigate()
   const location = useLocation()
   const date = new Date(event.event_datetime)
-  const availableSeats = event.available_seats
+  const assignedSeatMode = event.booking_mode === 'assigned_seats'
+  const seatLayout = seatLayoutState?.status === 'loaded' ? seatLayoutState.layout : null
+  const isLoadingSeatLayout = assignedSeatMode && (
+    seatLayoutState === null || seatLayoutState.status === 'loading'
+  )
+  const availableSeats = assignedSeatMode && seatLayout
+    ? seatLayout.seats.filter((seat) => seat.status === 'available').length
+    : event.available_seats
   const price = Number(event.ticket_price)
-  const total = quantity * price
+  const selectedSeats = seatLayout?.seats.filter((seat) => selectedSeatIds.includes(seat.id)) ?? []
+  const selectedLabels = selectedSeats.map(seatLabel)
+  const bookingQuantity = assignedSeatMode ? selectedSeatIds.length : quantity
+  const total = bookingQuantity * price
   const soldOut = availableSeats === 0
   const customerAccess = session?.role === 'CUSTOMER'
   const image = imageForCategory[event.category.toLowerCase()] ?? '/assets/images/hero_aerial_city.jpg'
-  const canBook = customerAccess && !soldOut && !quantityError && quantity > 0 && quantity <= availableSeats
+  const canBook = customerAccess && !soldOut && (
+    assignedSeatMode
+      ? Boolean(seatLayout && selectedSeatIds.length > 0 && selectedSeats.length === selectedSeatIds.length)
+      : !quantityError && quantity > 0 && quantity <= availableSeats
+  )
+
+  useEffect(() => {
+    if (!assignedSeatMode) return
+
+    let active = true
+    getEventSeatLayout(event.id)
+      .then((layout) => {
+        if (active) setSeatLayoutState({ status: 'loaded', layout })
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setSeatLayoutState({
+            status: 'error',
+            message: getApiErrorMessage(error, 'Seat availability could not be loaded.'),
+          })
+        }
+      })
+
+    return () => { active = false }
+  }, [assignedSeatMode, event.id, seatLayoutRetry])
 
   function updateQuantity(value: string) {
     setQuantityInput(value)
@@ -143,25 +203,67 @@ function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
 
     setIsBooking(true)
     try {
-      const booking = await createBooking(event.id, quantity)
-      setConfirmation(
-        `Booking confirmed for ${booking.tickets} ticket${booking.tickets === 1 ? '' : 's'}. Total: ${formatCurrency(booking.total_price)}.`,
+      const bookedLabels = selectedLabels
+      const booking = await createBooking(
+        event.id,
+        assignedSeatMode ? selectedSeatIds : quantity,
       )
+      setConfirmation(assignedSeatMode
+        ? `Booking confirmed for ${bookedLabels.join(', ')}. Total: ${formatCurrency(booking.total_price)}.`
+        : `Booking confirmed for ${booking.tickets} ticket${booking.tickets === 1 ? '' : 's'}. Total: ${formatCurrency(booking.total_price)}.`,
+      )
+      setSelectedSeatIds([])
       try {
-        const refreshed = await getEvent(event.id)
-        setEvent(refreshed)
-        setQuantity((current) => Math.min(current, refreshed.available_seats))
-        setQuantityInput(String(Math.min(quantity, refreshed.available_seats)))
-      } catch {
-        setRequestError('Booking confirmed, but availability could not be refreshed. Reload the page to see current seats.')
+        const [refreshedEvent, refreshedLayout] = await Promise.all([
+          getEvent(event.id),
+          assignedSeatMode ? getEventSeatLayout(event.id) : Promise.resolve(null),
+        ])
+        setEvent(refreshedEvent)
+        setQuantity((current) => Math.min(current, refreshedEvent.available_seats))
+        setQuantityInput(String(Math.min(quantity, refreshedEvent.available_seats)))
+        if (refreshedLayout) setSeatLayoutState({ status: 'loaded', layout: refreshedLayout })
+      } catch (error: unknown) {
+        setRequestError(
+          `Booking confirmed, but availability could not be refreshed. ${getApiErrorMessage(error, 'Reload the page to see current seats.')}`,
+        )
       }
     } catch (error) {
       setRequestError(getApiErrorMessage(error, 'Booking could not be completed. Please try again.'))
+      if (assignedSeatMode) {
+        setSelectedSeatIds([])
+        try {
+          setSeatLayoutState({
+            status: 'loaded',
+            layout: await getEventSeatLayout(event.id),
+          })
+        } catch (refreshError: unknown) {
+          setSeatLayoutState({
+            status: 'error',
+            message: getApiErrorMessage(refreshError, 'Seat availability could not be refreshed.'),
+          })
+        }
+      }
     } finally {
       setIsBooking(false)
     }
   }
 
+  function toggleSeat(seat: EventSeat) {
+    if (seat.status !== 'available' || isBooking) return
+    setSelectedSeatIds((current) => (
+      current.includes(seat.id)
+        ? current.filter((seatId) => seatId !== seat.id)
+        : [...current, seat.id]
+    ))
+    setConfirmation('')
+    setRequestError('')
+  }
+
+  function retrySeatLayout() {
+    setSeatLayoutState({ status: 'loading' })
+    setSelectedSeatIds([])
+    setSeatLayoutRetry((current) => current + 1)
+  }
   function onQuantityStep(amount: number) {
     if (availableSeats === 0) return
     adjustQuantity(amount)
@@ -245,56 +347,118 @@ function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
             <form className="booking-card" onSubmit={submitBooking}>
               <div className="booking-price-header">
                 <div>
-                  <span>STANDARD ADMISSION</span>
+                  <span>{assignedSeatMode ? 'NUMBERED SEATS' : 'STANDARD ADMISSION'}</span>
                   <strong className="ticket-unit-price">{formatCurrency(event.ticket_price)}</strong>
-                  <small>/ ticket</small>
+                  <small>{assignedSeatMode ? '/ seat' : '/ ticket'}</small>
                 </div>
                 <span className={`availability-badge${soldOut ? ' sold-out' : ''}`} aria-live="polite">
                   <i />
                   {soldOut ? 'SOLD OUT' : `${availableSeats} SEATS AVAILABLE`}
                 </span>
               </div>
-              <div className="quantity-section">
-                <div className="quantity-label-row">
-                  <label htmlFor="ticket-quantity">TICKET QUANTITY</label>
-                  <span>MAX <b>{availableSeats}</b></span>
+              {assignedSeatMode ? (
+                <section className="seat-selection-panel" aria-label="Choose numbered seats">
+                  <div className="seat-selection-heading">
+                    <span>SELECT YOUR SEATS</span>
+                    <small>{selectedSeatIds.length} selected</small>
+                  </div>
+                  {isLoadingSeatLayout && (
+                    <p className="seat-layout-message" role="status">Loading live seat availability…</p>
+                  )}
+                  {seatLayoutState?.status === 'error' && (
+                    <div className="seat-layout-message" role="alert">
+                      <p>{seatLayoutState.message}</p>
+                      <button type="button" onClick={retrySeatLayout}>Retry seat availability</button>
+                    </div>
+                  )}
+                  {seatLayout && seatLayout.seats.length === 0 && (
+                    <p className="seat-layout-message" role="status">No individual seats are configured for this event.</p>
+                  )}
+                  {seatLayout && seatLayout.seats.length > 0 && (
+                    <>
+                      <div className="seat-map" aria-label="Seats grouped by row">
+                        {groupSeatsByRow(seatLayout.seats).map(([row, seats]) => (
+                          <div className="seat-row" key={row}>
+                            <span className="seat-row-label" aria-label={`Row ${row}`}>{row}</span>
+                            <div className="seat-row-items">
+                              {seats.map((seat) => {
+                                const selected = selectedSeatIds.includes(seat.id)
+                                return (
+                                  <button
+                                    aria-label={`Seat ${seatLabel(seat)}, ${selected ? 'selected' : seat.status}`}
+                                    aria-pressed={selected}
+                                    className={`seat-choice seat-choice-${seat.status}${selected ? ' is-selected' : ''}`}
+                                    disabled={seat.status !== 'available' || isBooking}
+                                    key={seat.id}
+                                    onClick={() => toggleSeat(seat)}
+                                    type="button"
+                                  >
+                                    {seat.seat_number}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="seat-legend" aria-label="Seat status legend">
+                        <span><i className="seat-legend-available" />Available</span>
+                        <span><i className="seat-legend-selected" />Selected</span>
+                        <span><i className="seat-legend-booked" />Booked</span>
+                        <span><i className="seat-legend-retired" />Retired</span>
+                      </div>
+                    </>
+                  )}
+                </section>
+              ) : (
+                <div className="quantity-section">
+                  <div className="quantity-label-row">
+                    <label htmlFor="ticket-quantity">TICKET QUANTITY</label>
+                    <span>MAX <b>{availableSeats}</b></span>
+                  </div>
+                  <div className={`quantity-control${quantityError ? ' has-error' : ''}`}>
+                    <button
+                      aria-label="Decrease ticket quantity"
+                      disabled={soldOut || quantity <= 1}
+                      onClick={() => onQuantityStep(-1)}
+                      type="button"
+                    >
+                      <Minus size={17} aria-hidden="true" />
+                    </button>
+                    <input
+                      aria-invalid={Boolean(quantityError)}
+                      aria-label="Ticket quantity"
+                      disabled={soldOut}
+                      id="ticket-quantity"
+                      max={availableSeats}
+                      min={1}
+                      onChange={(change) => updateQuantity(change.target.value)}
+                      step={1}
+                      type="number"
+                      value={quantityInput}
+                    />
+                    <button
+                      aria-label="Increase ticket quantity"
+                      disabled={soldOut || quantity >= availableSeats}
+                      onClick={() => onQuantityStep(1)}
+                      type="button"
+                    >
+                      <Plus size={17} aria-hidden="true" />
+                    </button>
+                  </div>
+                  {quantityError && <p className="quantity-error" role="alert">{quantityError}</p>}
                 </div>
-                <div className={`quantity-control${quantityError ? ' has-error' : ''}`}>
-                  <button
-                    aria-label="Decrease ticket quantity"
-                    disabled={soldOut || quantity <= 1}
-                    onClick={() => onQuantityStep(-1)}
-                    type="button"
-                  >
-                    <Minus size={17} aria-hidden="true" />
-                  </button>
-                  <input
-                    aria-invalid={Boolean(quantityError)}
-                    aria-label="Ticket quantity"
-                    disabled={soldOut}
-                    id="ticket-quantity"
-                    max={availableSeats}
-                    min={1}
-                    onChange={(change) => updateQuantity(change.target.value)}
-                    step={1}
-                    type="number"
-                    value={quantityInput}
-                  />
-                  <button
-                    aria-label="Increase ticket quantity"
-                    disabled={soldOut || quantity >= availableSeats}
-                    onClick={() => onQuantityStep(1)}
-                    type="button"
-                  >
-                    <Plus size={17} aria-hidden="true" />
-                  </button>
-                </div>
-                {quantityError && <p className="quantity-error" role="alert">{quantityError}</p>}
-              </div>
+              )}
               <div className="booking-summary" aria-live="polite">
                 <span className="booking-summary-title">BOOKING SUMMARY</span>
                 <div className="summary-row">
-                  <span>{quantity} × Standard Admission ({formatCurrency(event.ticket_price)})</span>
+                  <span>
+                    {assignedSeatMode
+                      ? selectedLabels.length > 0
+                        ? `${selectedLabels.join(', ')} (${selectedLabels.length} × ${formatCurrency(event.ticket_price)})`
+                        : 'Select seats to see your total'
+                      : `${quantity} × Standard Admission (${formatCurrency(event.ticket_price)})`}
+                  </span>
                   <strong>{formatCurrency(total)}</strong>
                 </div>
                 <div className="summary-total">
@@ -304,7 +468,13 @@ function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
               </div>
               <button
                 className="button button-primary book-tickets-button"
-                disabled={isBooking || soldOut || Boolean(quantityError) || (Boolean(session) && !customerAccess)}
+                disabled={
+                  isBooking ||
+                  soldOut ||
+                  Boolean(quantityError) ||
+                  (Boolean(session) && !customerAccess) ||
+                  (assignedSeatMode && customerAccess && !canBook)
+                }
                 type="submit"
               >
                 {isBooking
@@ -315,7 +485,9 @@ function EventBookingPage({ event: initialEvent }: { event: ApiEvent }) {
                       ? 'Customer Account Required'
                       : !customerAccess
                         ? `Sign In to Book · ${formatCurrency(total)}`
-                        : `Book Tickets · ${formatCurrency(total)}`}
+                        : assignedSeatMode
+                          ? `Reserve Seats · ${formatCurrency(total)}`
+                          : `Book Tickets · ${formatCurrency(total)}`}
                 {!soldOut && !isBooking && <ArrowRight size={17} aria-hidden="true" />}
               </button>
               {!session && <p className="booking-demo-notice">SIGN IN WITH A CUSTOMER ACCOUNT TO RESERVE TICKETS.</p>}

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import AdminDashboard from './AdminDashboard'
 import { listEvents, type ApiEvent } from './api/events'
+import { AuthProvider } from './auth/AuthContext'
 
 vi.mock('./api/events', () => ({
   listEvents: vi.fn(),
@@ -18,6 +19,7 @@ const apiEvents: ApiEvent[] = [
     event_datetime: '2027-05-21T19:30:00Z',
     ticket_price: '85.00',
     available_seats: 18,
+    booking_mode: 'legacy_aggregate',
   },
   {
     id: 'event-2',
@@ -28,6 +30,7 @@ const apiEvents: ApiEvent[] = [
     event_datetime: '2027-05-22T18:00:00Z',
     ticket_price: '70.00',
     available_seats: 12,
+    booking_mode: 'legacy_aggregate',
   },
 ]
 
@@ -41,7 +44,9 @@ beforeEach(() => {
 function renderDashboard() {
   return render(
     <MemoryRouter>
-      <AdminDashboard />
+      <AuthProvider>
+        <AdminDashboard />
+      </AuthProvider>
     </MemoryRouter>,
   )
 }

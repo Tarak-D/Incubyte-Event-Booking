@@ -67,10 +67,13 @@ Relevant proposed statuses:
 | Delete event | Denied | Denied | Allowed |
 | Book event | Planned as protected by assessment grouping | Allowed | Allowed by role if not prohibited by policy |
 | Add seats | Denied | Denied | Allowed |
+| View individual seat layout | Allowed | Allowed | Allowed |
+| Configure or remove individual seats | Denied | Denied | Allowed |
 | View my bookings | Denied | Allowed for own bookings | Allowed for own bookings only |
+| View all bookings | Denied | Denied | Allowed |
 | Cancel booking | Denied | Allowed only for own eligible booking | Allowed only for own eligible booking |
 
-The assessment labels Events and Bookings as protected but does not require each read endpoint to be restricted to a role. The selected policy above protects these endpoint groups, allows CUSTOMER and ADMIN reads/customer booking, and reserves event mutation and seat addition for ADMIN.
+The assessment labels Events and Bookings as protected but does not require each read endpoint to be restricted to a role. The selected policy above protects these endpoint groups, allows CUSTOMER and ADMIN reads/customer booking, reserves event mutation and seat addition for ADMIN, and restricts the all-bookings ledger to ADMIN.
 
 Public registration always creates `CUSTOMER` accounts. An ADMIN role is never assigned through public registration.
 
@@ -211,14 +214,15 @@ The response does not include a password or password hash.
   "category": "conference",
   "event_datetime": "2027-02-20T18:30:00Z",
   "ticket_price": "499.00",
-  "available_seats": 250
+  "available_seats": 250,
+  "booking_mode": "legacy_aggregate"
 }
 ```
 
 **Validation:**
 - `event_code`, `name`, `venue`, `category`, `event_datetime`, `ticket_price`, and `available_seats` are required.
 - `event_code` is unique.
-- `ticket_price` is a non-negative or positive fixed decimal, as finalized by implementation.
+- `ticket_price` is a positive fixed decimal.
 - `available_seats` is a non-negative whole number.
 - `event_datetime` is timezone-aware.
 
@@ -233,7 +237,8 @@ The response does not include a password or password hash.
   "category": "conference",
   "event_datetime": "2027-02-20T18:30:00Z",
   "ticket_price": "499.00",
-  "available_seats": 250
+  "available_seats": 250,
+  "booking_mode": "legacy_aggregate"
 }
 ```
 
@@ -261,7 +266,8 @@ The response does not include a password or password hash.
     "category": "conference",
     "event_datetime": "2027-02-20T18:30:00Z",
     "ticket_price": "499.00",
-    "available_seats": 250
+    "available_seats": 250,
+    "booking_mode": "legacy_aggregate"
   }
 ]
 ```
@@ -338,7 +344,7 @@ All event fields are required for this contract:
 - `event_code`, `name`, `venue`, `category`, `event_datetime`, `ticket_price`, and `available_seats` are all required.
 - `event_code` must remain unique, excluding the event being updated.
 - `ticket_price` must be a valid fixed-point price.
-- `available_seats` must be a non-negative whole number and may not be reduced below committed, non-cancelled ticket quantities.
+- `available_seats` must be a non-negative whole number and may not be reduced below confirmed legacy tickets. For assigned-seat events it must match availability derived from active seats and assignments; configure seats through the seat-layout endpoint.
 - `event_datetime` must be timezone-aware.
 
 **Success:** `200 OK`
@@ -352,7 +358,8 @@ All event fields are required for this contract:
   "category": "conference",
   "event_datetime": "2027-02-20T19:30:00Z",
   "ticket_price": "525.00",
-  "available_seats": 300
+  "available_seats": 300,
+  "booking_mode": "legacy_aggregate"
 }
 ```
 
@@ -378,9 +385,9 @@ No response body is returned. Deletion must use a safe referential-integrity pol
 
 ### 9. POST /api/events/{id}/book
 
-- **Description:** Book one or more tickets for an event.
+- **Description:** Book a ticket quantity for a legacy event or selected seats for an assigned-seat event.
 - **Authentication:** Required.
-- **Required role:** `CUSTOMER` or `ADMIN` (authenticated user selected by implementation policy).
+- **Required role:** `CUSTOMER`.
 - **Path parameters:** `id` is the event ID.
 - **Query parameters:** None.
 - **Request headers:** `Authorization: Bearer <access_token>` and `Content-Type: application/json`
@@ -391,12 +398,23 @@ No response body is returned. Deletion must use a safe referential-integrity pol
 }
 ```
 
+Assigned-seat events use the same endpoint with a seat-ID selection:
+
+```json
+{
+  "seat_ids": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"]
+}
+```
+
 **Validation:**
-- `tickets` is a whole number and at least 1.
-- `tickets` does not exceed available seats.
+- Supply exactly one of `tickets` or `seat_ids`.
+- Legacy events require a positive whole `tickets` quantity; assigned-seat events require a non-empty list of unique `seat_ids`.
+- Every selected seat must belong to the event, be active, and have no active assignment.
+- `tickets` is derived from the number of selected seats for assigned-seat bookings.
 - Event exists and is not past/started.
+- Event and requested seats are locked during booking. The database partial unique index also prevents multiple active assignments to a seat.
 - Invalid requests do not modify available seats.
-- Total price uses the ticket price at booking time multiplied by `tickets`.
+- Total price uses the ticket price at booking time multiplied by the ticket quantity or selected-seat count.
 
 **Success:** `201 Created`
 
@@ -409,12 +427,12 @@ No response body is returned. Deletion must use a safe referential-integrity pol
   "total_price": "998.00",
   "booked_at": "2026-12-11T10:45:00Z",
   "status": "confirmed",
-  "available_seats": 248
+  "seats": []
 }
 ```
 
 **Relevant errors:** `401`, `403`, `404`, `422`, `409`.
-Use `409` for insufficient seats and for past or started event conflicts.
+Use `409` for unavailable seats, insufficient legacy availability, and past or started event conflicts. Assigned-seat responses include seat objects with `seat_id`, `row_label`, and `seat_number`; legacy responses return an empty `seats` list.
 
 ### 10. POST /api/events/{id}/add-seats
 
@@ -434,6 +452,7 @@ Use `409` for insufficient seats and for past or started event conflicts.
 **Validation:**
 - `seats` must be a positive whole number.
 - Event must exist.
+- Assigned-seat events must use the explicit seat-layout endpoint instead.
 
 **Success:** `200 OK`
 
@@ -445,6 +464,30 @@ Use `409` for insufficient seats and for past or started event conflicts.
 ```
 
 **Relevant errors:** `401`, `403`, `404`, `422`, `409`.
+
+### Individual seat layout endpoints
+
+The seat endpoints require the additive `20261212_03` migration to be applied. Existing events remain in `legacy_aggregate` mode until an administrator configures an explicit layout. Existing bookings are never assigned seats automatically.
+
+#### GET /api/events/{id}/seats
+
+- **Authentication:** Not required.
+- **Description:** Return the event's configured seats with derived `available`, `booked`, or `retired` status. A legacy event returns an empty seat list and `booking_mode: "legacy_aggregate"`.
+
+#### PUT /api/events/{id}/seats
+
+- **Authentication:** Required; `ADMIN` role.
+- **Description:** Replace the desired explicit seat layout and enable assigned-seat mode.
+- **Request body:** `{"seats":[{"row_label":"A","seat_number":1},{"row_label":"A","seat_number":2}]}`
+- Row labels are trimmed and normalized to uppercase; labels must be 1–16 characters and seat numbers positive integers. Duplicate row/number pairs are rejected.
+- A confirmed legacy booking prevents the mode transition. Omitted booked seats cannot be removed; seats with assignment history are retired, while seats without history may be removed. Retired seats cannot be reactivated.
+- The response contains `event_id`, `booking_mode`, and each seat's `id`, row, number, and derived status. Assigned-seat bookings are accepted by `POST /api/events/{id}/book`.
+
+#### DELETE /api/events/{id}/seats/{seat_id}
+
+- **Authentication:** Required; `ADMIN` role.
+- **Description:** Remove an unbooked seat or retire a seat with booking history. A currently booked seat cannot be removed.
+- **Success:** `200 OK`, with `seat_id`, `retired`, and the updated `available_seats` count.
 
 ### 11. GET /api/bookings/me
 
@@ -471,7 +514,8 @@ Use `409` for insufficient seats and for past or started event conflicts.
     "tickets": 2,
     "total_price": "998.00",
     "booked_at": "2026-12-11T10:45:00Z",
-    "status": "confirmed"
+    "status": "confirmed",
+    "seats": []
   }
 ]
 ```
@@ -480,7 +524,25 @@ Use `409` for insufficient seats and for past or started event conflicts.
 
 **Relevant errors:** `401`.
 
-### 12. POST /api/bookings/{id}/cancel
+### 12. GET /api/admin/bookings
+
+- **Description:** Return a paginated booking ledger for administrators.
+- **Authentication:** Required Bearer access token.
+- **Required role:** `ADMIN`.
+- **Path parameters:** None.
+- **Query parameters:**
+  - `status`: optional `confirmed` or `cancelled` filter.
+  - `search`: optional search across booking ID, customer name/email, and event code/name (maximum 100 characters).
+  - `limit`: optional page size from 1 to 100; defaults to 25.
+  - `offset`: optional zero-based offset; defaults to 0.
+- **Request headers:** `Authorization: Bearer <access_token>`
+- **Request JSON:** None.
+
+**Success:** `200 OK`. The response contains `items`, `total`, `limit`, and `offset`. Each item contains the booking ID, customer name and email, event ID/code/name, ticket quantity, decimal `total_price`, `booked_at`, and booking `status`. The current booking model does not store a cancellation timestamp, so none is returned. Password hashes and authentication data are not included.
+
+**Relevant errors:** `401` for missing or invalid authentication, `403` for a non-admin user, and `422` for invalid query parameters.
+
+### 13. POST /api/bookings/{id}/cancel
 
 - **Description:** Cancel a booking owned by the authenticated user.
 - **Authentication:** Required.
@@ -495,7 +557,7 @@ Use `409` for insufficient seats and for past or started event conflicts.
 - Authenticated user is the booking owner.
 - Booking is not already cancelled.
 - Event has not started.
-- Cancellation atomically changes status to `cancelled` and restores `tickets` to available seats.
+- Cancellation atomically changes status to `cancelled`; legacy bookings restore their ticket quantity, while assigned bookings release their active seat assignments and recalculate availability.
 
 **Success:** `200 OK`
 

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { AlertCircle, Info, Search } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { deleteEvent, listEvents, updateEvent, type ApiEvent, type EventWritePayload } from './api/events'
 import { getApiErrorMessage } from './api/client'
 import { formatCurrency } from './utils/currency'
@@ -44,7 +44,13 @@ function toInventoryEvent(event: ApiEvent): InventoryEvent {
   }
 }
 
+function getNavigationNotice(state: unknown): string {
+  if (typeof state !== 'object' || state === null || !('notice' in state)) return ''
+  return typeof state.notice === 'string' ? state.notice : ''
+}
+
 function AdminEventManagement() {
+  const location = useLocation()
   const [events, setEvents] = useState<InventoryEvent[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isMutating, setIsMutating] = useState(false)
@@ -52,7 +58,7 @@ function AdminEventManagement() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('ALL')
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(() => getNavigationNotice(location.state))
   const [pendingDelete, setPendingDelete] = useState<InventoryEvent | null>(null)
   const [editingEvent, setEditingEvent] = useState<InventoryEvent | null>(null)
   const [draftTitle, setDraftTitle] = useState('')

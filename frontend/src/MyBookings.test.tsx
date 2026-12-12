@@ -26,6 +26,7 @@ const booking: Booking = {
   total_price: '170.00',
   booked_at: '2026-03-01T10:00:00Z',
   status: 'confirmed',
+  seats: [],
 }
 
 afterEach(() => {
@@ -59,6 +60,19 @@ describe('MyBookings', () => {
     expect(screen.getByText('Total paid at booking: ₹170.00')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancel booking for Nocturne Symphony' })).toBeEnabled()
     expect(listMyBookings).toHaveBeenCalledOnce()
+  })
+
+  it('shows assigned seat labels when a booking contains them', async () => {
+    vi.mocked(listMyBookings).mockResolvedValue([{
+      ...booking,
+      seats: [
+        { seat_id: 'seat-a1', row_label: 'A', seat_number: 1 },
+        { seat_id: 'seat-b3', row_label: 'B', seat_number: 3 },
+      ],
+    }])
+    renderBookings()
+
+    expect(await screen.findByText('Seats: A1, B3')).toBeInTheDocument()
   })
 
   it('cancels the selected booking and refreshes the displayed history', async () => {

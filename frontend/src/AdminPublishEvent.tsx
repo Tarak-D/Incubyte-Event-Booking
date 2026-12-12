@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { createEvent, type EventWritePayload } from './api/events'
 import { getApiErrorMessage } from './api/client'
 import { formatCurrency } from './utils/currency'
@@ -11,15 +11,11 @@ interface PublishDraft {
   title: string
   code: string
   category: EventCategory | ''
-  image: string
-  description: string
   venue: string
-  address: string
   date: string
   startTime: string
-  endTime: string
   price: string
-  capacity: string
+  availableSeats: string
 }
 
 type PublishField = keyof PublishDraft
@@ -29,27 +25,15 @@ const emptyDraft: PublishDraft = {
   title: '',
   code: '',
   category: '',
-  image: '',
-  description: '',
   venue: '',
-  address: '',
   date: '',
   startTime: '',
-  endTime: '',
   price: '',
-  capacity: '',
+  availableSeats: '',
 }
 
 const categories: EventCategory[] = ['Music', 'Arts', 'Technology', 'Theatre', 'Sports']
-
-const imageOptions = [
-  { value: '/assets/images/featured_symphony.jpg', label: 'Barbican Symphony Hall' },
-  { value: '/assets/images/event_art_pavilion.jpg', label: 'Analog Light Pavilion' },
-  { value: '/assets/images/event_jazz_underground.jpg', label: 'Underground Jazz Club' },
-  { value: '/assets/images/event_tech_summit.jpg', label: 'Systems & Cinema Forum' },
-  { value: '/assets/images/event_theatre_stage.jpg', label: 'Chamber Theatre Stage' },
-  { value: '/assets/images/event_night_marathon.jpg', label: 'Thames Midnight Run' },
-]
+const maximumAvailableSeats = 2_147_483_647
 
 function isValidDate(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
@@ -62,30 +46,37 @@ function isValidDate(value: string) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
-function timeInMinutes(value: string) {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value)
-  if (!match) return undefined
-
-  return Number(match[1]) * 60 + Number(match[2])
-}
-
-function validateDraft(draft: PublishDraft): PublishErrors {
+function validateDraft(draft: PublishDraft, now = Date.now()): PublishErrors {
   const errors: PublishErrors = {}
   const code = draft.code.trim().toUpperCase()
-  const price = draft.price.trim() ? Number(draft.price) : Number.NaN
-  const capacity = draft.capacity.trim() ? Number(draft.capacity) : Number.NaN
-  const startTime = timeInMinutes(draft.startTime)
-  const endTime = timeInMinutes(draft.endTime)
+  const title = draft.title.trim()
+  const category = draft.category.trim()
+  const venue = draft.venue.trim()
+  const priceValue = draft.price.trim()
+  const price = priceValue ? Number(priceValue) : Number.NaN
+  const availableSeatsValue = draft.availableSeats.trim()
+  const availableSeats = availableSeatsValue ? Number(availableSeatsValue) : Number.NaN
 
-  if (!draft.title.trim()) errors.title = 'Enter an event title.'
+  if (!title) {
+    errors.title = 'Enter an event title.'
+  } else if (title.length > 200) {
+    errors.title = 'Event title must be 200 characters or fewer.'
+  }
   if (!code) {
     errors.code = 'Enter a unique event code.'
+  } else if (!/^[A-Z0-9_-]{3,50}$/.test(code)) {
+    errors.code = 'Event code must be 3–50 letters, numbers, underscores, or hyphens.'
   }
-  if (!draft.category) errors.category = 'Select a category.'
-  if (!draft.image) errors.image = 'Select editorial photography.'
-  if (!draft.description.trim()) errors.description = 'Enter an editorial description.'
-  if (!draft.venue.trim()) errors.venue = 'Enter a venue name.'
-  if (!draft.address.trim()) errors.address = 'Enter an address or district.'
+  if (!category) {
+    errors.category = 'Select a category.'
+  } else if (category.length > 80) {
+    errors.category = 'Category must be 80 characters or fewer.'
+  }
+  if (!venue) {
+    errors.venue = 'Enter a venue name.'
+  } else if (venue.length > 200) {
+    errors.venue = 'Venue name must be 200 characters or fewer.'
+  }
 
   if (!draft.date) {
     errors.date = 'Select an event date.'
@@ -94,23 +85,32 @@ function validateDraft(draft: PublishDraft): PublishErrors {
   }
 
   if (!draft.startTime) {
-    errors.startTime = 'Select a start time.'
-  } else if (startTime === undefined) {
+    errors.startTime = 'Select an event start time.'
+  } else if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(draft.startTime)) {
     errors.startTime = 'Enter a valid start time.'
   }
-  if (!draft.endTime) {
-    errors.endTime = 'Select an end time.'
-  } else if (endTime === undefined) {
-    errors.endTime = 'Enter a valid end time.'
-  } else if (startTime !== undefined && endTime <= startTime) {
-    errors.endTime = 'End time must be after the start time.'
+
+  if (!errors.date && !errors.startTime) {
+    const eventTimestamp = new Date(`${draft.date}T${draft.startTime}`).getTime()
+    if (eventTimestamp <= now) errors.startTime = 'Choose a future event date and time.'
   }
 
-  if (!draft.price.trim() || !Number.isFinite(price) || price <= 0) {
+  if (
+    !priceValue ||
+    !/^\d+(?:\.\d{1,2})?$/.test(priceValue) ||
+    !Number.isFinite(price) ||
+    price <= 0 ||
+    price > 9_999_999_999.99
+  ) {
     errors.price = 'Enter a valid ticket price greater than zero.'
   }
-  if (!draft.capacity.trim() || !Number.isSafeInteger(capacity) || capacity <= 0) {
-    errors.capacity = 'Enter a positive whole-number seat capacity.'
+  if (
+    !availableSeatsValue ||
+    !Number.isSafeInteger(availableSeats) ||
+    availableSeats < 0 ||
+    availableSeats > maximumAvailableSeats
+  ) {
+    errors.availableSeats = 'Enter a whole number of available seats from 0 to 2,147,483,647.'
   }
 
   return errors
@@ -124,12 +124,11 @@ function formatPrice(value: string) {
 }
 
 function AdminPublishEvent() {
+  const navigate = useNavigate()
   const [draft, setDraft] = useState<PublishDraft>(emptyDraft)
   const [errors, setErrors] = useState<PublishErrors>({})
-  const [feedback, setFeedback] = useState('')
   const [apiError, setApiError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const selectedImage = imageOptions.find((image) => image.value === draft.image)
 
   function updateField<Field extends PublishField>(field: Field, value: PublishDraft[Field]) {
     setDraft((current) => ({ ...current, [field]: value }))
@@ -138,17 +137,16 @@ function AdminPublishEvent() {
       delete next[field]
       return next
     })
-    setFeedback('')
   }
 
   async function submitPublish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (isSubmitting) return
     const validationErrors = validateDraft(draft)
     setErrors(validationErrors)
     setApiError('')
 
     if (Object.keys(validationErrors).length > 0) {
-      setFeedback('')
       return
     }
 
@@ -158,25 +156,21 @@ function AdminPublishEvent() {
       venue: draft.venue.trim(),
       category: draft.category,
       event_datetime: new Date(`${draft.date}T${draft.startTime}`).toISOString(),
-      ticket_price: draft.price,
-      available_seats: Number(draft.capacity),
+      ticket_price: Number(draft.price).toFixed(2),
+      available_seats: Number(draft.availableSeats),
     }
 
     setIsSubmitting(true)
     try {
       const created = await createEvent(payload)
-      setFeedback(`${created.event_code} was published to Eventra.`)
+      navigate('/admin/events', {
+        state: { notice: `${created.event_code} was published to Eventra.` },
+      })
     } catch (error) {
       setApiError(getApiErrorMessage(error, 'The event could not be published.'))
     } finally {
       setIsSubmitting(false)
     }
-  }
-
-  function previewDraft() {
-    setErrors({})
-    setApiError('')
-    setFeedback('Draft preview only. No draft or event has been saved; these values remain in this page only.')
   }
 
   function fieldError(field: PublishField) {
@@ -193,12 +187,6 @@ function AdminPublishEvent() {
         </Link>
       }
     >
-      {feedback && (
-        <div className="admin-notice admin-publish-feedback" role="status">
-          <span>{feedback}</span>
-          <Link to="/admin/events">View Inventory</Link>
-        </div>
-      )}
       {apiError && <div className="admin-notice admin-publish-feedback" role="alert">{apiError}</div>}
 
       <div className="admin-publish-grid">
@@ -264,48 +252,16 @@ function AdminPublishEvent() {
                 {errors.category && <small id="category-error">{errors.category}</small>}
               </label>
 
-              <label className="admin-publish-field" htmlFor="publish-image">
-                <span>Editorial Photography *</span>
-                <select
-                  id="publish-image"
-                  required
-                  value={draft.image}
-                  aria-invalid={Boolean(errors.image)}
-                  aria-describedby={fieldError('image')}
-                  onChange={(event) => updateField('image', event.target.value)}
-                >
-                  <option value="">Select local photography</option>
-                  {imageOptions.map((image) => (
-                    <option value={image.value} key={image.value}>{image.label}</option>
-                  ))}
-                </select>
-                {errors.image && <small id="image-error">{errors.image}</small>}
-              </label>
             </div>
-
-            <label className="admin-publish-field" htmlFor="publish-description">
-              <span>Editorial Description *</span>
-              <textarea
-                id="publish-description"
-                rows={3}
-                required
-                value={draft.description}
-                aria-invalid={Boolean(errors.description)}
-                aria-describedby={fieldError('description')}
-                placeholder="Describe the atmosphere, curation, and why it belongs on the city atlas..."
-                onChange={(event) => updateField('description', event.target.value)}
-              />
-              {errors.description && <small id="description-error">{errors.description}</small>}
-            </label>
           </section>
 
           <section className="admin-publish-section" aria-labelledby="publish-schedule-heading">
             <div className="admin-publish-section-heading">
-              <h2 id="publish-schedule-heading">02 · Schedule &amp; Coordinates</h2>
-              <span>London Atlas</span>
+              <h2 id="publish-schedule-heading">02 · Schedule &amp; Venue</h2>
+              <span>Local timezone</span>
             </div>
 
-            <div className="admin-publish-fields admin-publish-two-fields">
+            <div className="admin-publish-fields">
               <label className="admin-publish-field" htmlFor="publish-venue">
                 <span>Venue Name *</span>
                 <input
@@ -320,24 +276,9 @@ function AdminPublishEvent() {
                 />
                 {errors.venue && <small id="venue-error">{errors.venue}</small>}
               </label>
-
-              <label className="admin-publish-field" htmlFor="publish-address">
-                <span>Address / District *</span>
-                <input
-                  id="publish-address"
-                  type="text"
-                  required
-                  value={draft.address}
-                  aria-invalid={Boolean(errors.address)}
-                  aria-describedby={fieldError('address')}
-                  placeholder="Enter an address or district"
-                  onChange={(event) => updateField('address', event.target.value)}
-                />
-                {errors.address && <small id="address-error">{errors.address}</small>}
-              </label>
             </div>
 
-            <div className="admin-publish-fields admin-publish-three-fields">
+            <div className="admin-publish-fields admin-publish-two-fields">
               <label className="admin-publish-field" htmlFor="publish-date">
                 <span>Event Date *</span>
                 <input
@@ -353,7 +294,7 @@ function AdminPublishEvent() {
               </label>
 
               <label className="admin-publish-field" htmlFor="publish-start-time">
-                <span>Start Time *</span>
+                <span>Start Time (local) *</span>
                 <input
                   id="publish-start-time"
                   type="time"
@@ -365,26 +306,12 @@ function AdminPublishEvent() {
                 />
                 {errors.startTime && <small id="startTime-error">{errors.startTime}</small>}
               </label>
-
-              <label className="admin-publish-field" htmlFor="publish-end-time">
-                <span>End Time *</span>
-                <input
-                  id="publish-end-time"
-                  type="time"
-                  required
-                  value={draft.endTime}
-                  aria-invalid={Boolean(errors.endTime)}
-                  aria-describedby={fieldError('endTime')}
-                  onChange={(event) => updateField('endTime', event.target.value)}
-                />
-                {errors.endTime && <small id="endTime-error">{errors.endTime}</small>}
-              </label>
             </div>
           </section>
 
           <section className="admin-publish-section admin-publish-pricing" aria-labelledby="publish-pricing-heading">
             <div className="admin-publish-section-heading">
-              <h2 id="publish-pricing-heading">03 · Pricing &amp; Seat Capacity</h2>
+              <h2 id="publish-pricing-heading">03 · Pricing &amp; Available Seats</h2>
               <span>Validation active</span>
             </div>
 
@@ -406,89 +333,70 @@ function AdminPublishEvent() {
                 {errors.price && <small id="price-error">{errors.price}</small>}
               </label>
 
-              <label className="admin-publish-field" htmlFor="publish-capacity">
-                <span>Total Seat Capacity *</span>
+              <label className="admin-publish-field" htmlFor="publish-available-seats">
+                <span>Available Seats *</span>
                 <input
-                  id="publish-capacity"
+                  id="publish-available-seats"
                   type="number"
-                  min="1"
+                  min="0"
+                  max={maximumAvailableSeats}
                   step="1"
                   required
-                  value={draft.capacity}
-                  aria-invalid={Boolean(errors.capacity)}
-                  aria-describedby={fieldError('capacity')}
-                  placeholder="Whole number"
-                  onChange={(event) => updateField('capacity', event.target.value)}
+                  value={draft.availableSeats}
+                  aria-invalid={Boolean(errors.availableSeats)}
+                  aria-describedby={fieldError('availableSeats')}
+                  placeholder="Whole number from 0"
+                  onChange={(event) => updateField('availableSeats', event.target.value)}
                 />
-                {errors.capacity && <small id="capacity-error">{errors.capacity}</small>}
+                {errors.availableSeats && <small id="availableSeats-error">{errors.availableSeats}</small>}
               </label>
             </div>
 
             {Object.keys(errors).length > 0 && (
               <p className="admin-publish-error-summary" role="alert">
-                Please correct the highlighted fields before previewing publication.
+                Please correct the highlighted fields before creating the event.
               </p>
             )}
 
             <div className="admin-publish-actions">
-              <button className="admin-publish-draft-button" type="button" onClick={previewDraft}>
-                Save as Draft
-              </button>
               <button className="admin-publish-submit-button" type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Publishing…' : 'Publish to City Atlas'}
+                {isSubmitting ? 'Creating event…' : 'Create Event'}
               </button>
             </div>
           </section>
         </form>
 
-        <aside className="admin-publish-preview-column" aria-label="Local event preview">
+        <aside className="admin-publish-preview-column" aria-label="Event details preview">
           <div className="admin-publish-preview-heading">
-            <span>Local Atlas Preview</span>
-            <span>Local form preview · not published</span>
+            <span>Event Details</span>
+            <span>Supported Eventra fields</span>
           </div>
           <article className="admin-publish-preview-card">
-            <div className="admin-publish-preview-image">
-              {selectedImage ? (
-                <img src={selectedImage.value} alt={`${selectedImage.label} selected for the event preview`} />
-              ) : (
-                <span className="admin-publish-image-placeholder">Select editorial photography</span>
-              )}
-              <span className="admin-publish-preview-category">{draft.category || 'CATEGORY'}</span>
-              <span className="admin-publish-preview-capacity">
-                {draft.capacity && Number.isSafeInteger(Number(draft.capacity)) && Number(draft.capacity) > 0
-                  ? `${draft.capacity} SEATS`
-                  : 'SEATS'}
-              </span>
-            </div>
             <div className="admin-publish-preview-body">
               <div>
                 <span className="admin-publish-preview-code">{draft.code.trim().toUpperCase() || 'EVENT CODE'}</span>
                 <h2>{draft.title.trim() || 'Event title preview'}</h2>
-                <p>{draft.venue.trim() || 'Venue'} · {draft.address.trim() || 'Address / District'}</p>
+                <p>{draft.venue.trim() || 'Venue'}</p>
               </div>
-              <p className="admin-publish-preview-description">
-                {draft.description.trim() || 'Editorial description preview'}
-              </p>
               <div className="admin-publish-preview-details">
                 <div>
-                  <span>Schedule</span>
-                  <strong>
-                    {draft.date || 'Date TBD'}
-                    {' · '}
-                    {draft.startTime || '--:--'}
-                    {draft.endTime ? `–${draft.endTime}` : ''}
-                  </strong>
+                  <span>Category</span>
+                  <strong>{draft.category || '—'}</strong>
+                </div>
+                <div>
+                  <span>Event date and time</span>
+                  <strong>{draft.date || 'Date TBD'} · {draft.startTime || '--:--'}</strong>
                 </div>
                 <div>
                   <span>Ticket</span>
                   <strong>{formatPrice(draft.price)}</strong>
                 </div>
+                <div>
+                  <span>Available seats</span>
+                  <strong>{draft.availableSeats || '—'}</strong>
+                </div>
               </div>
-              <p className="admin-publish-preview-disclaimer">This local preview does not represent backend-stored editorial details.</p>
-              <p className="admin-publish-preview-disclaimer">
-                Only code, title, category, venue, start time, price, and available seats are sent to the API.
-                Image, description, address, and end time remain local preview fields.
-              </p>
+              <p className="admin-publish-preview-disclaimer">Only these supported fields are saved to the backend.</p>
             </div>
           </article>
         </aside>
