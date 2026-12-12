@@ -15,6 +15,8 @@ export interface RegisteredUser {
   created_at: string
 }
 
+export type CurrentUser = RegisteredUser
+
 export interface LoginResponse {
   access_token: string
   token_type: 'bearer'
@@ -28,5 +30,10 @@ export async function registerCustomer(payload: RegisterRequest): Promise<Regist
 
 export async function loginUser(email: string, password: string): Promise<LoginResponse> {
   const response = await api.post<LoginResponse>('/api/auth/login', { email, password })
+  return response.data
+}
+
+export async function getCurrentUser(): Promise<CurrentUser> {
+  const response = await api.get<CurrentUser>('/api/auth/me')
   return response.data
 }

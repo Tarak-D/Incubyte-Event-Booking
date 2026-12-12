@@ -1,0 +1,25 @@
+services:
+  postgres-test:
+    image: postgres:17-alpine
+    container_name: eventra-individual-seat-test-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_TEST_DB:?Set POSTGRES_TEST_DB in .env.test}
+      POSTGRES_USER: ${POSTGRES_TEST_USER:?Set POSTGRES_TEST_USER in .env.test}
+      POSTGRES_PASSWORD: ${POSTGRES_TEST_PASSWORD:?Set POSTGRES_TEST_PASSWORD in .env.test}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - eventra-individual-seat-test-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\"",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+volumes:
+  eventra-individual-seat-test-data:

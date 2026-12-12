@@ -5,14 +5,22 @@ import { MemoryRouter } from 'react-router-dom'
 import AppRouter from './AppRouter'
 import { AuthProvider } from './auth/AuthContext'
 import { saveSession } from './api/session'
-import { listEvents, getEvent, searchEvents, type ApiEvent } from './api/events'
+import { getCurrentUser, loginUser, type CurrentUser } from './api/auth'
+import { listEvents, getEvent, getEventSeatLayout, searchEvents, type ApiEvent } from './api/events'
 import { listMyBookings, cancelBooking } from './api/bookings'
+import { listAdminBookings } from './api/adminBookings'
 import { sessionExpiredEvent } from './api/session'
 
+vi.mock('./api/auth', () => ({
+  getCurrentUser: vi.fn(),
+  loginUser: vi.fn(),
+  registerCustomer: vi.fn(),
+}))
 vi.mock('./api/events', () => ({
   listEvents: vi.fn(),
   searchEvents: vi.fn(),
   getEvent: vi.fn(),
+  getEventSeatLayout: vi.fn(),
   createEvent: vi.fn(),
   updateEvent: vi.fn(),
   deleteEvent: vi.fn(),
@@ -22,11 +30,22 @@ vi.mock('./api/bookings', () => ({
   listMyBookings: vi.fn(),
   cancelBooking: vi.fn(),
 }))
+vi.mock('./api/adminBookings', () => ({
+  listAdminBookings: vi.fn(),
+}))
 
 const events: ApiEvent[] = [
-  { id: '1', event_code: 'EVT-001', name: 'Analog Light Pavilion', venue: 'Tate Modern Turbine', category: 'arts', event_datetime: '2027-05-21T19:30:00Z', ticket_price: '35.00', available_seats: 18 },
-  { id: '2', event_code: 'EVT-002', name: 'Systems & Cinema Forum', venue: 'Barbican Centre', category: 'conference', event_datetime: '2027-05-22T18:00:00Z', ticket_price: '80.00', available_seats: 45 },
+  { id: '1', event_code: 'EVT-001', name: 'Analog Light Pavilion', venue: 'Tate Modern Turbine', category: 'arts', event_datetime: '2027-05-21T19:30:00Z', ticket_price: '35.00', available_seats: 18, booking_mode: 'legacy_aggregate' },
+  { id: '2', event_code: 'EVT-002', name: 'Systems & Cinema Forum', venue: 'Barbican Centre', category: 'conference', event_datetime: '2027-05-22T18:00:00Z', ticket_price: '80.00', available_seats: 45, booking_mode: 'legacy_aggregate' },
 ]
+
+const currentUser: CurrentUser = {
+  id: '550e8400-e29b-41d4-a716-446655440000',
+  name: 'Alex Morgan',
+  email: 'alex@example.test',
+  role: 'CUSTOMER',
+  created_at: '2026-01-15T10:00:00Z',
+}
 
 afterEach(() => {
   cleanup()
@@ -35,8 +54,15 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(getCurrentUser).mockResolvedValue(currentUser)
+  vi.mocked(loginUser).mockReset()
   vi.mocked(listEvents).mockResolvedValue(events)
   vi.mocked(searchEvents).mockResolvedValue(events)
+  vi.mocked(getEventSeatLayout).mockImplementation(async (eventId) => ({
+    event_id: eventId,
+    booking_mode: 'legacy_aggregate',
+    seats: [],
+  }))
   vi.mocked(getEvent).mockImplementation(async (id) => {
     const event = events.find((item) => item.id === id)
     if (!event) throw new Error('Event not found.')
@@ -48,6 +74,12 @@ beforeEach(() => {
     status: 'cancelled',
     tickets_restored: 1,
     available_seats: 1,
+  })
+  vi.mocked(listAdminBookings).mockResolvedValue({
+    items: [],
+    total: 0,
+    limit: 25,
+    offset: 0,
   })
 })
 
@@ -67,6 +99,47 @@ describe('App routes', () => {
     renderAt('/')
 
     expect(screen.getByRole('heading', { name: 'DISCOVER' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/sign-in')
+  })
+
+  it('shows Account on the homepage when a customer session is restored', () => {
+    saveSession({ accessToken: 'test-session-token', role: 'CUSTOMER' })
+    renderAt('/')
+
+    const accountButton = screen.getByRole('button', { name: 'Account' })
+    expect(accountButton).toHaveAttribute('aria-haspopup', 'menu')
+    expect(accountButton).toHaveAttribute('aria-expanded', 'false')
+    expect(accountButton).toHaveClass('customer-account-button')
+    expect(accountButton.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument()
+  })
+
+  it('shows the Account menu button immediately after successful login', async () => {
+    vi.mocked(loginUser).mockResolvedValue({
+      access_token: 'test-session-token',
+      token_type: 'bearer',
+      role: 'CUSTOMER',
+    })
+    const user = userEvent.setup()
+    renderAt('/sign-in')
+
+    await user.type(screen.getByLabelText('Email Address'), 'visitor@example.test')
+    await user.type(screen.getByLabelText('Password'), 'test-password')
+    await user.click(screen.getByRole('button', { name: 'Sign In to Eventra' }))
+
+    expect(await screen.findByRole('button', { name: 'Account' })).toHaveAttribute('aria-haspopup', 'menu')
+    expect(screen.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument()
+  })
+
+  it('restores customer navigation after a fresh provider mount', () => {
+    const firstRender = renderAt('/')
+    expect(screen.getByRole('link', { name: 'Sign In' })).toBeInTheDocument()
+    firstRender.unmount()
+
+    saveSession({ accessToken: 'test-session-token', role: 'CUSTOMER' })
+    renderAt('/')
+
+    expect(screen.getByRole('button', { name: 'Account' })).toHaveAttribute('aria-haspopup', 'menu')
   })
 
   it('opens the matching event detail route from an API-backed card', async () => {
@@ -117,14 +190,28 @@ describe('App routes', () => {
     renderAt('/my-bookings', 'CUSTOMER')
 
     expect(screen.getByRole('heading', { name: 'My Bookings' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Account' })).toHaveAttribute('aria-haspopup', 'menu')
     expect(await screen.findByRole('heading', { name: 'No bookings yet' })).toBeInTheDocument()
   })
 
-  it('opens the profile route without inventing customer identity', () => {
+  it('opens Profile from the authenticated Event Detail Account menu', async () => {
+    const user = userEvent.setup()
+    renderAt('/events/1', 'CUSTOMER')
+
+    expect(await screen.findByRole('heading', { name: 'Analog Light Pavilion' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Account' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'My Profile' }))
+
+    expect(await screen.findByRole('heading', { name: 'Customer Profile' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Welcome back' })).not.toBeInTheDocument()
+  })
+
+  it('shows an error when the profile API rejects an unauthenticated request', async () => {
+    vi.mocked(getCurrentUser).mockRejectedValueOnce(new Error('A valid bearer token is required.'))
     renderAt('/profile')
 
     expect(screen.getByRole('heading', { name: 'Customer Profile' })).toBeInTheDocument()
-    expect(screen.getByText('No customer profile available')).toBeInTheDocument()
+    expect(await screen.findByRole('alert', { name: 'Profile details error' })).toHaveTextContent('A valid bearer token is required.')
   })
 
   it('redirects customers away from the admin area', () => {
@@ -137,6 +224,40 @@ describe('App routes', () => {
     expect(screen.getByRole('heading', { name: 'City Operations' })).toBeInTheDocument()
   })
 
+  it.each([
+    '/admin',
+    '/admin/events',
+    '/admin/events/new',
+    '/admin/bookings',
+    '/admin/seats',
+    '/admin/settings',
+  ])('shows the authenticated admin menu from %s', async (path) => {
+    const user = userEvent.setup()
+    vi.mocked(getCurrentUser).mockResolvedValue({ ...currentUser, role: 'ADMIN' })
+    renderAt(path, 'ADMIN')
+
+    await user.click(screen.getByRole('button', { name: 'Account' }))
+    const menu = await screen.findByRole('menu', { name: 'Account menu' })
+    expect(await within(menu).findByText('Alex Morgan')).toBeInTheDocument()
+    expect(within(menu).getByText('alex@example.test')).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: 'Admin Profile / Settings' })).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: 'City Operations' })).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: 'Logout' })).toBeInTheDocument()
+  })
+
+  it('logs an administrator out from the workspace and redirects to sign in', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getCurrentUser).mockResolvedValue({ ...currentUser, role: 'ADMIN' })
+    renderAt('/admin/events', 'ADMIN')
+
+    await user.click(screen.getByRole('button', { name: 'Account' }))
+    const menu = await screen.findByRole('menu', { name: 'Account menu' })
+    await user.click(within(menu).getByRole('menuitem', { name: 'Logout' }))
+
+    expect(window.sessionStorage.getItem('eventra.auth.session')).toBeNull()
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+  })
+
   it('opens the Event Inventory admin route', () => {
     renderAt('/admin/events', 'ADMIN')
 
@@ -144,28 +265,30 @@ describe('App routes', () => {
     expect(screen.getByRole('table')).toBeInTheDocument()
   })
 
-  it('opens Booking Operations with its navigation item active', () => {
+  it('opens Booking Operations with its navigation item active', async () => {
     renderAt('/admin/bookings', 'ADMIN')
 
     expect(screen.getByRole('heading', { name: 'Booking Operations' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Booking Operations' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('heading', { name: 'Booking records unavailable' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'No booking records found' })).toBeInTheDocument()
   })
 
-  it('opens Seat Explorer with its navigation item active', () => {
+  it('opens Seat Explorer with live events and its navigation item active', async () => {
     renderAt('/admin/seats', 'ADMIN')
 
     expect(screen.getByRole('heading', { name: 'Seat Management' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Seat Explorer' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('heading', { name: 'Live seat inventory is unavailable' })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: /Analog Light Pavilion/ })).toBeInTheDocument()
   })
 
-  it('opens Profile & Settings with unverified access data', () => {
+  it('opens Profile & Settings with the authenticated administrator identity', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({ ...currentUser, role: 'ADMIN' })
     renderAt('/admin/settings', 'ADMIN')
 
     expect(screen.getByRole('heading', { name: 'Profile & Studio Settings' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Profile / Settings' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('region', { name: 'Access summary' })).toHaveTextContent('Not verified')
+    expect(await screen.findByText('Alex Morgan')).toBeInTheDocument()
+    expect(screen.getByText('ADMIN', { selector: '.admin-profile-value' })).toBeInTheDocument()
   })
 
   it('navigates to Booking Operations from the mobile admin menu', async () => {

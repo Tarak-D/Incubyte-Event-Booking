@@ -1,32 +1,47 @@
 # Test Report
 
-## Automated results
+This report distinguishes automated test results, manual browser verification, and behavior that has not been implemented. Results below are the latest verified results supplied for this project session.
 
-| Area | Latest recorded result | Command/check |
+## Automated verification
+
+| Area | Result | Command / scope |
 |---|---:|---|
-| Backend automated tests | **26 passed**, 1 third-party deprecation warning | `python -m pytest` from `backend` |
-| Frontend automated tests | 76 passed across 13 files, after the test adjustment | `npm run test` from `frontend` |
-| Focused profile validation test | Passed after adjustment (575 ms test time) | `npm run test -- --reporter=verbose --testNamePattern="validates profile fields" src/CustomerProfile.test.tsx` |
-| Frontend lint | Passed | `npm run lint` |
-| Frontend production build | Passed | `npm run build` |
-| Alembic migration consistency | Passed; no new upgrade operations detected | `python -m alembic check` |
-| Backend dependency consistency | Passed; no broken requirements | `python -m pip check` |
-| Git whitespace check | Passed | `git diff --check` |
+| Backend unit tests | **25 passed** | From `backend`: `.\.venv\Scripts\python.exe -m pytest tests\unit -q --confcutdir=tests\unit` |
+| Backend integration tests | **35 passed** | From repository root: `.\backend\run-integration-tests.ps1 tests/integration`; 12 in `test_auth.py`, 1 in `test_database.py`, and 22 in `test_events_bookings.py` |
+| Frontend tests | **144 passed across 18 files** | From `frontend`: `npm run test` |
+| Frontend lint | **Passed** | From `frontend`: `npm run lint` |
+| Frontend production build | **Passed** | From `frontend`: `npm run build` |
+| Concurrent assigned-seat booking | **Passed** | `.\backend\run-integration-tests.ps1 tests/integration/test_events_bookings.py::test_concurrent_customers_cannot_book_the_same_individual_seat`; exactly one booking succeeded and the competing request received HTTP 409 `SEAT_UNAVAILABLE` |
 
-Frontend commands were run with the installed Node 26.13.0 runtime. The installed jsdom 31 dependency resolves to undici 8.14.1, which requires Node `>=22.19.0`; under the default Node 20 runtime Vitest workers failed to start, so that run is not counted as a test result.
+All integration tests ran through the guarded runner and only against the isolated PostgreSQL test service described below.
 
-An earlier isolated auth run failed in `test_registration_creates_normalized_customer_without_exposing_hash`: the registration route's database lookup (`app/api/routes/auth.py`, `Session.scalar`) raised `psycopg.errors.ConnectionTimeout` because PostgreSQL/Docker was unavailable. After PostgreSQL became healthy, the complete backend suite passed, confirming the earlier failure was environmental. No backend code was changed.
+## Database and migration verification
 
-The integration test fixture uses the configured `DATABASE_URL` (database `eventra`) through the application's global `SessionLocal`; it does not provision or override an isolated test database or wrap each test in a rollback transaction. `cleanup_users` deletes test-created users by unique normalized email after each test, but teardown also requires the same database to be available. Do not run these integration tests against a shared or production database.
+- The isolated PostgreSQL test database is `eventra_seat_test`, running in its dedicated test service on localhost port `55432`.
+- Alembic migration `20261212_03` was applied with `.\backend\migrate-test-database.ps1` and verified at the expected revision. The seat tables, constraints, and active-assignment uniqueness index were checked.
+- The development database was **not** used for migration or integration testing.
+- Integration fixtures remove only records created by their individual tests. Pre-existing events and booking history in the isolated test database were preserved.
 
-## Customer profile timeout investigation
+## Manual browser verification
 
-A previous full-suite run recorded 75 passing tests and a 5-second timeout in `CustomerProfile.test.tsx` while validating profile changes. In this investigation, the test passed under Node 26 both before and after the adjustment (885 ms before, 575 ms after); the full suite also passed 76/76 before and after. Thus the original timeout was not reproducible on the supported runtime and no component defect was established.
+The following application flows were manually verified in the browser:
 
-The test was doing per-character `user.type` simulation for two values although it asserts form validation and local preview submission, not keyboard-by-key behavior. It now uses user-event paste operations, preserving the existing validation, preview, and non-persistence assertions while reducing unnecessary simulated keystrokes.
+- Legacy aggregate ticket booking.
+- Individual-seat selection and booking.
+- Assigned seat labels in My Bookings.
+- Booking cancellation and release of assigned seats.
+- Admin Booking Operations ledger and Seat Explorer synchronization.
 
-This sequence does **not** establish a complete, reproducible TDD Red-Green-Refactor cycle: the earlier Red is a recorded full-suite timeout, but it could not be reproduced in the supported runtime before the test-only optimization. Do not claim stronger TDD evidence than this.
+These manual checks are separate from automated test results; they do not imply that every application route or every possible end-to-end journey was manually exercised.
 
-## Manual and end-to-end verification
+## Known limitations and verification boundaries
 
-No complete live-browser customer journey (register → login → browse → book → view booking → cancel) is claimed as verified here. Automated tests are not evidence that the full running frontend, API, and database flow was manually exercised. Capture real screenshots and record any manual checks completed before submission; do not present unverified flows as passed.
+- No payment gateway is implemented or claimed.
+- Profile editing is unavailable.
+- Administrators cannot cancel customer bookings.
+- No complete TDD Red-Green-Refactor sequence is claimed.
+- Screenshots and complete AI conversation exports have not been added; see [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
+
+## AI usage disclosure
+
+ChatGPT and GitHub Copilot assisted with planning, implementation, troubleshooting, and testing. AI-generated suggestions were reviewed and checked against the project. This report does not claim that AI output replaces developer verification.

@@ -13,14 +13,22 @@ from app.schemas.events import (
     AddSeatsResponse,
     EventResponse,
     EventSearchQuery,
+    EventSeatLayoutResponse,
+    EventSeatResponse,
+    SeatLayoutWrite,
+    SeatRemovalResponse,
     EventWrite,
 )
 from app.schemas.bookings import (
     BookingEventSummary,
     BookingResponse,
+    BookingSeatSummary,
     CreateBookingRequest,
 )
-from app.services.booking_service import create_booking
+from app.services.booking_service import (
+    create_booking,
+    ensure_booking_integrity_error,
+)
 from app.services.event_service import (
     add_seats,
     create_event,
@@ -29,6 +37,12 @@ from app.services.event_service import (
     list_upcoming_events,
     search_upcoming_events,
     update_event,
+)
+from app.services.seat_service import (
+    configure_event_seats,
+    ensure_seat_identity_error,
+    get_event_seat_layout,
+    remove_event_seat,
 )
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -107,6 +121,83 @@ def post_add_seats(
     return AddSeatsResponse(id=event.id, available_seats=event.available_seats)
 
 
+@router.get("/{event_id}/seats", response_model=EventSeatLayoutResponse)
+def get_event_seats(
+    event_id: UUID,
+    session: Session = Depends(get_db),
+) -> EventSeatLayoutResponse:
+    event, seats = get_event_seat_layout(session, event_id)
+    return EventSeatLayoutResponse(
+        event_id=event.id,
+        booking_mode=event.booking_mode,
+        seats=[
+            EventSeatResponse(
+                id=seat.id,
+                row_label=seat.row_label,
+                seat_number=seat.seat_number,
+                status=seat_status,
+            )
+            for seat, seat_status in seats
+        ],
+    )
+
+
+@router.put(
+    "/{event_id}/seats",
+    response_model=EventSeatLayoutResponse,
+)
+def put_event_seats(
+    event_id: UUID,
+    request: SeatLayoutWrite,
+    session: Session = Depends(get_db),
+    _: User = Depends(require_roles(UserRole.ADMIN)),
+) -> EventSeatLayoutResponse:
+    try:
+        configure_event_seats(session, event_id, request.seats)
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        ensure_seat_identity_error(error)
+
+    event, seats = get_event_seat_layout(session, event_id)
+    return EventSeatLayoutResponse(
+        event_id=event.id,
+        booking_mode=event.booking_mode,
+        seats=[
+            EventSeatResponse(
+                id=seat.id,
+                row_label=seat.row_label,
+                seat_number=seat.seat_number,
+                status=seat_status,
+            )
+            for seat, seat_status in seats
+        ],
+    )
+
+
+@router.delete(
+    "/{event_id}/seats/{seat_id}",
+    response_model=SeatRemovalResponse,
+)
+def delete_event_seat(
+    event_id: UUID,
+    seat_id: UUID,
+    session: Session = Depends(get_db),
+    _: User = Depends(require_roles(UserRole.ADMIN)),
+) -> SeatRemovalResponse:
+    removed_seat_id, retired, available_seats = remove_event_seat(
+        session,
+        event_id,
+        seat_id,
+    )
+    session.commit()
+    return SeatRemovalResponse(
+        seat_id=removed_seat_id,
+        retired=retired,
+        available_seats=available_seats,
+    )
+
+
 @router.post(
     "/{event_id}/book",
     response_model=BookingResponse,
@@ -118,9 +209,19 @@ def post_booking(
     session: Session = Depends(get_db),
     current_user: User = Depends(require_roles(UserRole.CUSTOMER)),
 ) -> BookingResponse:
-    booking = create_booking(session, event_id, current_user, request.tickets)
-    session.commit()
-    session.refresh(booking)
+    try:
+        booking = create_booking(
+            session,
+            event_id,
+            current_user,
+            request.tickets,
+            request.seat_ids,
+        )
+        session.commit()
+        session.refresh(booking)
+    except IntegrityError as error:
+        session.rollback()
+        ensure_booking_integrity_error(error)
     return BookingResponse(
         id=booking.id,
         user_id=booking.user_id,
@@ -130,4 +231,12 @@ def post_booking(
         total_price=booking.total_price,
         booked_at=booking.booked_at,
         status=booking.status,
+        seats=[
+            BookingSeatSummary(
+                seat_id=assignment.seat_id,
+                row_label=assignment.seat.row_label,
+                seat_number=assignment.seat.seat_number,
+            )
+            for assignment in booking.seat_assignments
+        ],
     )

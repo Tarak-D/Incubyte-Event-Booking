@@ -406,6 +406,161 @@
   font-size: 12px;
 }
 
+.seat-selection-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid var(--eventra-border);
+  border-radius: 2px;
+  padding: 14px;
+  background: var(--eventra-obsidian);
+}
+
+.seat-selection-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--eventra-white);
+  font-family: var(--font-label-family);
+  font-size: 9px;
+  letter-spacing: 0.07em;
+}
+
+.seat-selection-heading small {
+  color: var(--eventra-muted);
+  font-size: 9px;
+}
+
+.seat-layout-message {
+  margin: 0;
+  color: var(--eventra-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.seat-layout-message button {
+  margin-top: 8px;
+  border: 1px solid var(--eventra-border);
+  border-radius: 2px;
+  padding: 7px 10px;
+  color: var(--eventra-white);
+  background: var(--eventra-surface);
+  cursor: pointer;
+  font: inherit;
+}
+
+.seat-map {
+  display: flex;
+  max-height: 300px;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  padding: 4px;
+}
+
+.seat-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.seat-row-label {
+  color: var(--eventra-muted);
+  font-family: var(--font-label-family);
+  font-size: 10px;
+  text-align: center;
+}
+
+.seat-row-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.seat-choice {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid #71819b;
+  border-radius: 5px 5px 9px 9px;
+  color: var(--eventra-white);
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-label-family);
+  font-size: 10px;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.seat-choice-available:hover:not(:disabled) {
+  border-color: #9de8c7;
+  background: rgb(99 210 165 / 14%);
+}
+
+.seat-choice.is-selected {
+  border-color: var(--eventra-blue);
+  color: #fff;
+  background: var(--eventra-blue);
+}
+
+.seat-choice-booked,
+.seat-choice-retired {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.seat-choice-booked {
+  border-color: var(--eventra-coral);
+  background: rgb(255 122 110 / 16%);
+}
+
+.seat-choice-retired {
+  border-style: dashed;
+  color: var(--eventra-muted);
+}
+
+.seat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  color: var(--eventra-muted);
+  font-size: 9px;
+}
+
+.seat-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.seat-legend i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+.seat-legend-available {
+  color: #9de8c7;
+}
+
+.seat-legend-selected {
+  color: var(--eventra-blue);
+  background: var(--eventra-blue);
+}
+
+.seat-legend-booked {
+  color: var(--eventra-coral);
+  background: rgb(255 122 110 / 35%);
+}
+
+.seat-legend-retired {
+  border-style: dashed !important;
+  color: var(--eventra-muted);
+}
+
 .booking-summary {
   display: flex;
   flex-direction: column;

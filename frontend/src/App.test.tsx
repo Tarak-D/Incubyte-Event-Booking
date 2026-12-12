@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
+import { AuthProvider } from './auth/AuthContext'
 import { listEvents, searchEvents, type ApiEvent } from './api/events'
 
 vi.mock('./api/events', () => ({
@@ -15,11 +16,11 @@ vi.mock('./api/events', () => ({
 }))
 
 const events: ApiEvent[] = [
-  { id: '1', event_code: 'EVT-001', name: 'Analog Light Pavilion', venue: 'Tate Modern Turbine', category: 'arts', event_datetime: '2027-05-21T19:30:00Z', ticket_price: '35.00', available_seats: 18 },
-  { id: '2', event_code: 'EVT-002', name: 'Systems & Cinema Forum', venue: 'Barbican Centre', category: 'conference', event_datetime: '2027-05-22T18:00:00Z', ticket_price: '80.00', available_seats: 45 },
-  { id: '3', event_code: 'EVT-003', name: 'Velvet Room Vinyl Session', venue: 'The Velvet Room', category: 'music', event_datetime: '2027-05-23T21:00:00Z', ticket_price: '45.00', available_seats: 25 },
-  { id: '4', event_code: 'EVT-004', name: 'Nocturne Symphony', venue: 'Royal Festival Hall', category: 'music', event_datetime: '2027-05-24T19:00:00Z', ticket_price: '85.00', available_seats: 60 },
-  { id: '5', event_code: 'EVT-005', name: 'Nightjar Run', venue: 'City Track', category: 'sports', event_datetime: '2027-05-25T08:00:00Z', ticket_price: '20.00', available_seats: 90 },
+  { id: '1', event_code: 'EVT-001', name: 'Analog Light Pavilion', venue: 'Tate Modern Turbine', category: 'arts', event_datetime: '2027-05-21T19:30:00Z', ticket_price: '35.00', available_seats: 18, booking_mode: 'legacy_aggregate' },
+  { id: '2', event_code: 'EVT-002', name: 'Systems & Cinema Forum', venue: 'Barbican Centre', category: 'conference', event_datetime: '2027-05-22T18:00:00Z', ticket_price: '80.00', available_seats: 45, booking_mode: 'legacy_aggregate' },
+  { id: '3', event_code: 'EVT-003', name: 'Velvet Room Vinyl Session', venue: 'The Velvet Room', category: 'music', event_datetime: '2027-05-23T21:00:00Z', ticket_price: '45.00', available_seats: 25, booking_mode: 'legacy_aggregate' },
+  { id: '4', event_code: 'EVT-004', name: 'Nocturne Symphony', venue: 'Royal Festival Hall', category: 'music', event_datetime: '2027-05-24T19:00:00Z', ticket_price: '85.00', available_seats: 60, booking_mode: 'legacy_aggregate' },
+  { id: '5', event_code: 'EVT-005', name: 'Nightjar Run', venue: 'City Track', category: 'sports', event_datetime: '2027-05-25T08:00:00Z', ticket_price: '20.00', available_seats: 90, booking_mode: 'legacy_aggregate' },
 ]
 
 afterEach(cleanup)
@@ -37,7 +38,9 @@ beforeEach(() => {
 function renderHomepage() {
   return render(
     <MemoryRouter>
-      <App />
+      <AuthProvider>
+        <App />
+      </AuthProvider>
     </MemoryRouter>,
   )
 }
@@ -49,6 +52,7 @@ describe('Discovery homepage', () => {
     expect(screen.getByRole('heading', { name: 'DISCOVER' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'THE CULTURE INDEX' })).toBeInTheDocument()
     expect(await screen.findByText('(5 EVENTS)')).toBeInTheDocument()
+    expect(screen.getAllByText('₹35.00').length).toBeGreaterThan(0)
     expect(screen.getByRole('img', { name: /Aerial night view of illuminated city boulevards/i })).toBeInTheDocument()
     expect((await screen.findAllByRole('heading', { name: 'Analog Light Pavilion' })).length).toBeGreaterThan(1)
   })

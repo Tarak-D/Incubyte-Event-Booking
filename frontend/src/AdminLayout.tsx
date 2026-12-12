@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import CustomerAccountLink from './CustomerAccountLink'
 import './Admin.css'
 
 interface AdminLayoutProps {
@@ -98,7 +99,7 @@ function AdminLayout({ activePage, title, headerAction, children }: AdminLayoutP
         </div>
 
         <div className="admin-sidebar-footer">
-          <p>Admin interface preview. No authentication or authorization is connected.</p>
+          <p>Authenticated administrator workspace.</p>
           <Link to="/#atlas">
             Public Atlas <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
@@ -118,11 +119,12 @@ function AdminLayout({ activePage, title, headerAction, children }: AdminLayoutP
               {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
             </button>
             <h1>{title}</h1>
-            <span className="admin-topbar-location">LONDON STUDIO · CITY PULSE PREVIEW</span>
+            <span className="admin-topbar-location">EVENTRA ADMIN WORKSPACE</span>
           </div>
           <div className="admin-topbar-actions">
             {headerAction}
-            <span className="admin-preview-badge">ADMIN PREVIEW</span>
+            <CustomerAccountLink className="admin-account-menu" variant="admin-workspace" />
+            <span className="admin-preview-badge">AUTHENTICATED ADMIN</span>
           </div>
         </header>
 

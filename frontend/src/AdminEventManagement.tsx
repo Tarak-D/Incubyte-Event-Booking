@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { AlertCircle, Info, Search } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { deleteEvent, listEvents, updateEvent, type ApiEvent, type EventWritePayload } from './api/events'
 import { getApiErrorMessage } from './api/client'
+import { formatCurrency } from './utils/currency'
 import AdminLayout from './AdminLayout'
 
 const dialogFocusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -43,11 +44,13 @@ function toInventoryEvent(event: ApiEvent): InventoryEvent {
   }
 }
 
-function formatPrice(price: number) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price)
+function getNavigationNotice(state: unknown): string {
+  if (typeof state !== 'object' || state === null || !('notice' in state)) return ''
+  return typeof state.notice === 'string' ? state.notice : ''
 }
 
 function AdminEventManagement() {
+  const location = useLocation()
   const [events, setEvents] = useState<InventoryEvent[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isMutating, setIsMutating] = useState(false)
@@ -55,7 +58,7 @@ function AdminEventManagement() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('ALL')
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(() => getNavigationNotice(location.state))
   const [pendingDelete, setPendingDelete] = useState<InventoryEvent | null>(null)
   const [editingEvent, setEditingEvent] = useState<InventoryEvent | null>(null)
   const [draftTitle, setDraftTitle] = useState('')
@@ -304,7 +307,7 @@ function AdminEventManagement() {
                       </button>
                     </td>
                     <td>{event.detailDateLabel}</td>
-                    <td>{formatPrice(event.price)}</td>
+                    <td>{formatCurrency(event.price)}</td>
                     <td>
                       <span className="admin-sample-value">{event.available_seats}</span>
                       <small className="admin-cell-caption">Live availability</small>
@@ -372,7 +375,7 @@ function AdminEventManagement() {
                   >
                     {event.detailTitle ?? event.title}
                   </button>
-                  <p>{event.venue} · {event.dateLabel} · {formatPrice(event.price)}</p>
+                  <p>{event.venue} · {event.dateLabel} · {formatCurrency(event.price)}</p>
                   <p>Available seats: {event.available_seats} · live API value. Booking details unavailable.</p>
                   <div className="admin-event-mobile-actions">
                     <button
@@ -419,7 +422,7 @@ function AdminEventManagement() {
                 <div className="admin-selected-event-data">
                   <div>
                     <span>Ticket Price · Catalog</span>
-                    <span>{formatPrice(selectedEvent.price)}</span>
+                    <span>{formatCurrency(selectedEvent.price)}</span>
                   </div>
                   <div>
                     <span>Available Seats</span>

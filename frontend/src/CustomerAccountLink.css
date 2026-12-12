@@ -1,0 +1,115 @@
+.customer-account-menu-container {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.customer-account-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  padding: 6px 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.customer-account-button.sign-in-link,
+.customer-account-button.customer-area-signin {
+  color: var(--eventra-muted);
+}
+
+.customer-account-button.sign-in-link {
+  font-family: var(--font-label-family);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.customer-account-button.customer-area-signin {
+  font-size: 13px;
+}
+
+.customer-account-button:focus-visible,
+.customer-account-menu-item:focus-visible {
+  outline: 2px solid var(--eventra-blue);
+  outline-offset: 3px;
+}
+
+.customer-account-dropdown {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(320px, calc(100vw - 24px));
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 8px;
+  padding: 7px;
+  background: #171b26;
+  box-shadow: 0 18px 48px rgb(0 0 0 / 36%);
+  color: var(--eventra-white);
+}
+
+.customer-account-dropdown[hidden] {
+  display: none;
+}
+
+.customer-account-identity {
+  display: grid;
+  gap: 5px;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+  padding: 12px;
+}
+
+.customer-account-identity strong {
+  overflow: hidden;
+  color: var(--eventra-white);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customer-account-identity span {
+  overflow-wrap: anywhere;
+  color: var(--eventra-muted);
+  font-size: 12px;
+}
+
+.customer-account-menu-item {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 5px;
+  padding: 0 11px;
+  background: transparent;
+  color: var(--eventra-white);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.customer-account-menu-item:hover,
+.customer-account-menu-item:focus-visible {
+  background: rgb(255 255 255 / 8%);
+}
+
+.customer-account-menu-item svg {
+  flex: 0 0 auto;
+  color: var(--eventra-muted);
+}
+
+@media (max-width: 760px) {
+  button.customer-account-trigger.sign-in-link {
+    display: inline-flex;
+  }
+}

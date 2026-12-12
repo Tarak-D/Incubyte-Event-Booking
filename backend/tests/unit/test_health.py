@@ -1,14 +1,20 @@
+from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.exc import SQLAlchemyError
 
 
-def test_health_reports_database_connected_when_probe_succeeds(
-    client,
-    monkeypatch,
-) -> None:
+@pytest.fixture
+def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     from app import main
 
     monkeypatch.setattr(main, "check_database_connection", lambda: None)
+    with TestClient(main.app) as test_client:
+        yield test_client
 
+
+def test_health_reports_database_connected_when_probe_succeeds(client: TestClient) -> None:
     response = client.get("/health")
 
     assert response.status_code == 200
@@ -16,8 +22,8 @@ def test_health_reports_database_connected_when_probe_succeeds(
 
 
 def test_health_reports_service_unavailable_when_database_probe_fails(
-    client,
-    monkeypatch,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app import main
 

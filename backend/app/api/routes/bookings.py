@@ -10,6 +10,7 @@ from app.models.user import User
 from app.schemas.bookings import (
     BookingEventSummary,
     BookingResponse,
+    BookingSeatSummary,
     CancelBookingResponse,
 )
 from app.services.booking_service import cancel_booking, list_user_bookings
@@ -33,6 +34,14 @@ def get_my_bookings(
             total_price=booking.total_price,
             booked_at=booking.booked_at,
             status=booking.status,
+            seats=[
+                BookingSeatSummary(
+                    seat_id=assignment.seat_id,
+                    row_label=assignment.seat.row_label,
+                    seat_number=assignment.seat.seat_number,
+                )
+                for assignment in booking.seat_assignments
+            ],
         )
         for booking in bookings
     ]

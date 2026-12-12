@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_current_user
 from app.core.exceptions import ApiError
 from app.core.security import create_access_token, verify_password
 from app.db.session import get_db
@@ -11,6 +12,11 @@ from app.schemas.auth import AuthTokenResponse, LoginRequest, RegisterRequest, U
 from app.services.auth_service import create_customer, is_email_unique_violation
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
+
+
+@router.get("/me", response_model=UserResponse)
+def get_me(current_user: User = Depends(get_current_user)) -> UserResponse:
+    return UserResponse.model_validate(current_user)
 
 
 @router.post(
